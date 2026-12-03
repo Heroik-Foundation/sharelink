@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { toast } from "@heroui/react";
@@ -6,6 +8,13 @@ import useAuth from "../hooks/useAuth";
 import { ForgotPasswordTab, LoginTab, SignupTab, VerifyOtpTab } from "./forms";
 import TicketSelectionTab from "./event/TicketSelectionTab";
 import TicketPreviewTab from "./event/TicketPreviewTab";
+import FoodMenuTab, {
+    type FoodAllergiesState,
+    type FoodSelectionItem,
+} from "./event/FoodMenuTab";
+import ProductSelectionTab, {
+    type ProductPayload,
+} from "./event/ProductSelectionTab";
 import { AppDownloadTab, SuccessTab } from "./event/SuccessTab";
 
 type TicketPayload = {
@@ -51,37 +60,58 @@ export default function EventTicketForm({
         discountCode,
         user,
         userDataMutation,
-    } = useAuth();
+    } = useAuth(undefined, 2);
 
     const [payload, setPayload] = useState<TicketPayload[]>([]);
+    const [selectedProducts, setSelectedProducts] = useState<ProductPayload[]>(
+        [],
+    );
+    const [foodSelections, setFoodSelections] = useState<FoodSelectionItem[]>(
+        [],
+    );
+    const [foodAllergies, setFoodAllergies] = useState<FoodAllergiesState>({
+        hasAllergies: null,
+        details: "",
+    });
     const [totalPrices, setTotalPrices] = useState(0);
+    const [totalProductPrices, setTotalProductPrices] = useState(0);
     const [donation, setDonation] = useState(0);
     const [serviceFees, setServiceFees] = useState(0);
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL as string;
 
-    const userId = localStorage.getItem("userId");
-    const token = localStorage.getItem("access_token");
+    const userId =
+        typeof window !== "undefined" ? localStorage.getItem("userId") : null;
+    const token =
+        typeof window !== "undefined"
+            ? localStorage.getItem("access_token")
+            : null;
 
     const totalTickets = payload.reduce(
         (total, item) => total + item.numberOfTickets,
         0,
     );
 
-    const cleanObject = (obj: Record<string, any>): any => {
-        return Object.fromEntries(
-            Object.entries(obj).filter(([_, value]) => {
-                if (value === "" || value === null || value === undefined)
-                    return false;
-                if (typeof value === "number" && value === 0) return false;
-                if (Array.isArray(value) && value.length === 0) return false;
-                return true;
-            }),
-        );
-    };
+    const totalProducts = selectedProducts.reduce(
+        (total, item) => total + item.quantity,
+        0,
+    );
+
+    const foodMenuCategories = event?.foodMenu?.categories ?? [];
+    const eventProducts = event?.products ?? [];
+
+    const hasFoodMenu = Boolean(
+        event?.foodMenu?.enabled &&
+        foodMenuCategories.length > 0 &&
+        payload.length > 0,
+    );
+    const hasProducts = eventProducts.length > 0;
 
     const getTicketCount = (ticketTypeId: string): number =>
         payload.find((p) => p.ticketTypeId === ticketTypeId)?.numberOfTickets ??
         0;
+
+    const getProductCount = (productId: string): number =>
+        selectedProducts.find((p) => p.productId === productId)?.quantity ?? 0;
 
     const updateTicket = (ticketTypeId: string, action: "add" | "remove") => {
         if (action === "add") {
@@ -106,7 +136,10 @@ export default function EventTicketForm({
                 return (ticket?.ticketPrice ?? 0) > 0;
             });
 
-            if (existingFreeTicket && existingFreeTicket.ticketTypeId !== ticketTypeId) {
+            if (
+                existingFreeTicket &&
+                existingFreeTicket.ticketTypeId !== ticketTypeId
+            ) {
                 if (isTargetFree) {
                     toast.danger(
                         "You cannot select another ticket when a free ticket is selected.",
@@ -153,25 +186,109 @@ export default function EventTicketForm({
         });
     };
 
-    const handleSubmit = () => {
-        const ticketData = {
-            eventId: event?._id,
-            ticketTypes: payload,
-            discountCode: discountCode?.data?.data?.code,
-            donationAmount: donation * 100,
-        };
+    const updateProduct = (productId: string, action: "add" | "remove") => {
+        setSelectedProducts((prev) => {
+            const existing = prev.find((p) => p.productId === productId);
 
-        const payloadData = cleanObject(ticketData);
-        console.log(payloadData);
+            if (existing) {
+                const newQty =
+                    action === "add"
+                        ? existing.quantity + 1
+                        : existing.quantity - 1;
 
-        if (totalPrices > 0 || donation > 0) {
-            payForTicket.mutate(payloadData);
-        } else {
-            payForTicket.mutate(ticketData);
-        }
+                if (newQty <= 0) {
+                    return prev.filter((p) => p.productId !== productId);
+                }
+
+                return prev.map((p) =>
+                    p.productId === productId ? { ...p, quantity: newQty } : p,
+                );
+            }
+
+            if (action === "add") {
+                return [...prev, { productId, quantity: 1 }];
+            }
+
+            return prev;
+        });
     };
 
-    const handlePreview = () => setTab(user?.email ? 5 : 3);
+    const toggleFoodOption = (categoryId: string, optionId: string) => {
+        setFoodSelections((prev) => {
+            const existing = prev.find((c) => c.categoryId === categoryId);
+
+            if (existing) {
+                const hasOption = existing.optionIds.includes(optionId);
+                const nextOptionIds = hasOption
+                    ? existing.optionIds.filter((id) => id !== optionId)
+                    : [...existing.optionIds, optionId];
+
+                if (nextOptionIds.length === 0) {
+                    return prev.filter((c) => c.categoryId !== categoryId);
+                }
+
+                return prev.map((c) =>
+                    c.categoryId === categoryId
+                        ? { ...c, optionIds: nextOptionIds }
+                        : c,
+                );
+            }
+
+            return [...prev, { categoryId, optionIds: [optionId] }];
+        });
+    };
+
+    const goToPreviewOrLogin = () => setTab(user?.email ? 5 : 3);
+
+    const handleAfterTicketSelection = () => {
+        if (!user?.email) {
+            setTab(3);
+            return;
+        }
+        if (hasFoodMenu) {
+            setTab(8);
+            return;
+        }
+        if (hasProducts) {
+            setTab(9);
+            return;
+        }
+        setTab(5);
+    };
+
+    const handleSubmit = () => {
+        const cleanedFoodSelections = foodSelections.filter(
+            (item) => item.optionIds.length > 0,
+        );
+
+        const payloadData: Parameters<typeof payForTicket.mutate>[0] = {
+            eventId: event?._id,
+            donationAmount: Math.round(donation * 100),
+            ...(payload.length > 0 ? { ticketTypes: payload } : {}),
+            ...(discountCode?.data?.data?.code
+                ? { discountCode: discountCode.data.data.code }
+                : {}),
+            ...(selectedProducts.length > 0
+                ? { products: selectedProducts }
+                : {}),
+            ...(payload.length > 0 && cleanedFoodSelections.length > 0
+                ? { foodSelections: cleanedFoodSelections }
+                : {}),
+            ...(payload.length > 0 && foodAllergies.hasAllergies !== null
+                ? {
+                    foodAllergies: {
+                        hasAllergies: foodAllergies.hasAllergies,
+                        ...(foodAllergies.hasAllergies &&
+                            foodAllergies.details.trim()
+                            ? { details: foodAllergies.details.trim() }
+                            : {}),
+                    },
+                }
+                : {}),
+        };
+
+        payForTicket.mutate(payloadData);
+    };
 
     // Fetch user data on mount if userId exists
     useEffect(() => {
@@ -184,17 +301,10 @@ export default function EventTicketForm({
         if (user?.fullname) setTab(2);
     }, []);
 
-    // Sync email into verify formik field
-    // useEffect(() => {
-    //     if (!formikVerify?.values?.phoneOrEmail) {
-    //         formikVerify.setFieldValue("phoneOrEmail", email);
-    //     }
-    // }, [email]);
-
     // Recalculate ticket subtotal whenever payload or event changes
     useEffect(() => {
         const total = payload.reduce((sum, selected) => {
-            const ticket = event?.ticketing.find(
+            const ticket = event?.ticketing?.find(
                 (t) => t._id === selected.ticketTypeId,
             );
             return ticket
@@ -204,8 +314,27 @@ export default function EventTicketForm({
         setTotalPrices(total / 100);
     }, [event, payload]);
 
-    // Recalculate service fee whenever subtotal or currency changes
+    // Recalculate product subtotal whenever selectedProducts or event changes
     useEffect(() => {
+        const total = selectedProducts.reduce((sum, selected) => {
+            const product = event?.products?.find(
+                (p) => p._id === selected.productId,
+            );
+            return product
+                ? sum + (product.price ?? 0) * selected.quantity
+                : sum;
+        }, 0);
+        setTotalProductPrices(total);
+    }, [event, selectedProducts]);
+
+    // Recalculate service fee whenever subtotal, products, donation, or currency changes
+    useEffect(() => {
+        const subtotal = donation + totalPrices + totalProductPrices;
+        if (subtotal <= 0) {
+            setServiceFees(0);
+            return;
+        }
+
         const currency = event?.currency?.toLowerCase() ?? "default";
         const stripeFee = STRIPE_FEES[currency] ?? STRIPE_FEES.default;
         const rate = convert?.[currency] ?? convert?.gbp ?? 1;
@@ -214,13 +343,13 @@ export default function EventTicketForm({
         const fee =
             Math.round(
                 (hiroekFee +
-                    (donation + totalPrices) * stripeFee.percentage +
+                    subtotal * stripeFee.percentage +
                     stripeFee.fixed) *
                 100,
             ) / 100;
 
         setServiceFees(fee);
-    }, [totalPrices, event?.currency, donation]);
+    }, [totalPrices, totalProductPrices, event?.currency, donation, convert]);
 
     // Listen for payment confirmation via socket
     useEffect(() => {
@@ -233,7 +362,7 @@ export default function EventTicketForm({
         return () => {
             socket.disconnect();
         };
-    }, [userId]);
+    }, [userId, BASE_URL, token]);
 
     const sharedPaymentProps = {
         payForTicket,
@@ -307,9 +436,34 @@ export default function EventTicketForm({
                     isLoading={discountCode.isPending}
                     getTicketCount={getTicketCount}
                     updateTicket={updateTicket}
-                    handlePreview={handlePreview}
+                    handlePreview={handleAfterTicketSelection}
                     donation={donation}
                     setDonation={setDonation}
+                />
+            )}
+
+            {tab === 8 && (
+                <FoodMenuTab
+                    categories={foodMenuCategories}
+                    foodSelections={foodSelections}
+                    onToggleOption={toggleFoodOption}
+                    foodAllergies={foodAllergies}
+                    setFoodAllergies={setFoodAllergies}
+                    onBack={() => setTab(2)}
+                    onProceed={() =>
+                        hasProducts ? setTab(9) : goToPreviewOrLogin()
+                    }
+                />
+            )}
+
+            {tab === 9 && (
+                <ProductSelectionTab
+                    event={event}
+                    products={eventProducts}
+                    getProductCount={getProductCount}
+                    updateProduct={updateProduct}
+                    onBack={() => setTab(hasFoodMenu ? 8 : 2)}
+                    onProceed={goToPreviewOrLogin}
                 />
             )}
 
@@ -317,11 +471,16 @@ export default function EventTicketForm({
                 <TicketPreviewTab
                     {...sharedPaymentProps}
                     {...sharedPricingProps}
+                    totalProductPrices={totalProductPrices}
+                    totalProducts={totalProducts}
+                    hasProducts={hasProducts}
                     discountData={discountCode.data}
                     user={user}
                     totalTickets={totalTickets}
                     handleSubmit={handleSubmit}
-                    setTab={setTab}
+                    onBack={() =>
+                        setTab(hasProducts ? 9 : hasFoodMenu ? 8 : 2)
+                    }
                     isLoading={isLoading}
                     donation={donation}
                     setDonation={setDonation}

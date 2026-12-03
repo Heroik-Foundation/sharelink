@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "@heroui/react";
 
-const useAuth = (community?: ICommunity) => {
+const useAuth = (community?: ICommunity, loginRedirectTab = 5) => {
     const [open, setOpen] = useState(false);
     const [show, setShow] = useState(false);
     const [paymentUrl, setPaymentUrl] = useState("");
@@ -80,13 +80,16 @@ const useAuth = (community?: ICommunity) => {
         onSuccess: (data: any) => {
             let token: string = data?.data?.token;
 
+            if (data?.data?.user) {
+                setUser(data?.data?.user);
+            }
             userDataMutation.mutate(data?.data?.user?._id);
             localStorage.setItem("userId", data?.data?.user?._id);
             localStorage.setItem("access_token", data?.data?.token);
             // queryClient.invalidateQueries({ queryKey: ["userdata")
             if (!community?._id) {
                 toast.success("Logged In Successfully");
-                setTab(5);
+                setTab(loginRedirectTab);
             } else {
                 joinChannelWithToken.mutate({ id: community?._id + "", token });
             }
@@ -122,10 +125,25 @@ const useAuth = (community?: ICommunity) => {
     const payForTicket = useMutation({
         mutationFn: (data: {
             eventId: string;
-            ticketTypes: {
+            ticketTypes?: {
                 ticketTypeId: string;
                 numberOfTickets: number;
             }[];
+            discountCode?: string;
+            ticketEventType?: "in-person" | "online";
+            donationAmount?: number;
+            products?: {
+                productId: string;
+                quantity: number;
+            }[];
+            foodSelections?: {
+                categoryId: string;
+                optionIds: string[];
+            }[];
+            foodAllergies?: {
+                hasAllergies: boolean;
+                details?: string;
+            };
         }) => httpService.post(`/donations/payment-intent`, data),
         onError: (error: any) => {
             toast.danger(error?.response?.data?.error?.details?.message); 
