@@ -1,6 +1,5 @@
 // export default PaymentForm;
-import React, { Fragment, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import React, { Fragment, useMemo, useState } from "react";
 import {
     PaymentElement,
     Elements,
@@ -9,7 +8,8 @@ import {
 } from "@stripe/react-stripe-js";
 import type { IPayment } from "../model/payment";
 import CustomButton from "./shared/customButton";
-import { useParams } from "next/navigation"; 
+import { useParams } from "next/navigation";
+import { getStripe } from "@/utils/stripe";
 
 interface CheckoutFormProps {
     formData: IPayment;
@@ -70,22 +70,38 @@ const CheckoutForm: React.FC<CheckoutFormProps> = (props) => {
                 },
             );
 
-            console.log(response);
+            const data = await response.json();
+            const clientSecret =
+                data?.intent ?? data?.paymentIntent ?? data?.clientSecret;
 
-            const { paymentIntent } = await response.json();
+            if (!clientSecret) {
+                setLoader(false);
+                setErrorMessage(
+                    data?.error?.details?.message ||
+                        data?.message ||
+                        "Unable to initialize payment.",
+                );
+                return;
+            }
 
             const { error } = await stripe.confirmPayment({
                 elements,
-                clientSecret: paymentIntent,
+                clientSecret,
                 confirmParams: {
-                    return_url: `http://donations.hiroek.io/success?amount=${props.formData.amount * 100}`,
+                    return_url:
+                        typeof window !== "undefined"
+                            ? window.location.href
+                            : "",
                 },
+                redirect: "if_required",
             });
 
             setLoader(false);
 
             if (error) {
-                // setErrorMessage(error.message);
+                setErrorMessage(
+                    error.message || "Payment failed. Please try again.",
+                );
             } else {
                 props?.setTab(true);
             }
@@ -113,16 +129,16 @@ const CheckoutForm: React.FC<CheckoutFormProps> = (props) => {
                         {isLoading ? "Processing..." : "Finalise"}
                     </button>
 
-                    {errorMessage && <div>{errorMessage}</div>}
+                    {errorMessage && (
+                        <p className="text-xs font-semibold text-red-600 text-center mt-1">
+                            {errorMessage}
+                        </p>
+                    )}
                 </Fragment>
             </div>
         </form>
     );
 };
-
-const stripePromise = loadStripe(
-    process.env.NEXT_PUBLIC_STRIPE_PUB_KEY as string,
-);
 
 interface PaymentProps {
     payload: IPayment;
@@ -130,6 +146,7 @@ interface PaymentProps {
 }
 
 const Payment: React.FC<PaymentProps> = (props) => {
+    const stripePromise = useMemo(() => getStripe(), []);
     const amount = props.payload.amount;
     //   const fee = 50; // 0.5 gbp
     const percentageToAdd = (amount * 10) / 100;

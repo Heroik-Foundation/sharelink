@@ -23,7 +23,6 @@ import { textLimit } from "@/utils/textlimit";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { LabelText } from "@/components/shared";
 import { HiChatBubbleBottomCenterText } from "react-icons/hi2";
-import { IoHeart, IoHeartOutline, IoShareSocialOutline } from "react-icons/io5";
 import { useRouter } from "next/navigation";
 import useChat from "@/hooks/useChat";
 import useAuth from "@/hooks/useAuth";

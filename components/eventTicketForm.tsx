@@ -15,6 +15,7 @@ import FoodMenuTab, {
 import ProductSelectionTab, {
     type ProductPayload,
 } from "./event/ProductSelectionTab";
+import StripePaymentTab from "./event/StripePaymentTab";
 import { AppDownloadTab, SuccessTab } from "./event/SuccessTab";
 
 type TicketPayload = {
@@ -57,6 +58,8 @@ export default function EventTicketForm({
         forgotMutation,
         formikForgotPassword,
         paymentUrl,
+        clientSecret,
+        setClientSecret,
         discountCode,
         user,
         userDataMutation,
@@ -383,6 +386,21 @@ export default function EventTicketForm({
         });
     };
 
+    const rawDiscount = discountCode?.data?.data?.discount
+        ? discountCode.data.data.discount / 100
+        : 0;
+    const effectiveTicketPrice =
+        rawDiscount > 0 && totalPrices > 0
+            ? Math.max(0, totalPrices - rawDiscount)
+            : totalPrices;
+    const hasCharge =
+        effectiveTicketPrice > 0 || donation > 0 || totalProductPrices > 0;
+    const grandTotal =
+        effectiveTicketPrice +
+        donation +
+        totalProductPrices +
+        (hasCharge ? serviceFees : 0);
+
     return (
         <div className=" text-foreground ">
             {tab === 0 && (
@@ -420,9 +438,28 @@ export default function EventTicketForm({
                 />
             )}
 
-            {tab === 7 && (
-                <div className="w-full flex flex-col h-[90vh]">
-                    <iframe src={paymentUrl} width="100%" height="100%" />
+            {tab === 7 && clientSecret && (
+                <StripePaymentTab
+                    clientSecret={clientSecret}
+                    amount={grandTotal}
+                    currency={event?.currency}
+                    onSuccess={() => {
+                        setClientSecret("");
+                        setTab(4);
+                    }}
+                    onBack={() => setTab(5)}
+                />
+            )}
+
+            {tab === 7 && !clientSecret && paymentUrl && (
+                <div className="w-full flex flex-col h-[80vh]">
+                    <iframe
+                        src={paymentUrl}
+                        width="100%"
+                        height="100%"
+                        className="rounded-xl border-0"
+                        allow="payment *"
+                    />
                 </div>
             )}
 
