@@ -1,8 +1,56 @@
 import type { IMember } from "./user";
 
+export interface IEventLineup {
+    _id?: string;
+    name?: string;
+    fullname?: string;
+    title?: string;
+    photo?: string;
+    image?: string;
+    avatar?: string;
+    role?: string;
+    type?: string;
+    tag?: string;
+    bio?: string;
+    description?: string;
+    about?: string;
+}
+
+export interface IEventProduct {
+    _id: string;
+    title?: string;
+    name?: string;
+    image?: string;
+    description?: string;
+    price: number;
+}
+
+export interface IFoodMenuOption {
+    _id: string;
+    name: string;
+}
+
+export interface IFoodMenuCategory {
+    _id: string;
+    title: string;
+    options: IFoodMenuOption[];
+}
+
+export interface IFoodMenu {
+    enabled: boolean;
+    categories: IFoodMenuCategory[];
+}
+
 export interface IEvent {
     fundRaiser: IFundRaiser;
     currency: string;
+    lineup?: IEventLineup[];
+    lineups?: IEventLineup[];
+    headliners?: IEventLineup[];
+    performers?: IEventLineup[];
+    guests?: IEventLineup[];
+    products?: IEventProduct[];
+    foodMenu?: IFoodMenu;
     eventPledge: {
         organizations: {
             fundRaised: number;

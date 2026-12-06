@@ -8,10 +8,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "@heroui/react";
 
-const useAuth = (community?: ICommunity) => {
+const useAuth = (community?: ICommunity, loginRedirectTab = 5) => {
     const [open, setOpen] = useState(false);
     const [show, setShow] = useState(false);
     const [paymentUrl, setPaymentUrl] = useState("");
+    const [clientSecret, setClientSecret] = useState("");
 
     const [user, setUser] = useState<IUserDetail>({} as IUserDetail);
 
@@ -80,13 +81,16 @@ const useAuth = (community?: ICommunity) => {
         onSuccess: (data: any) => {
             let token: string = data?.data?.token;
 
+            if (data?.data?.user) {
+                setUser(data?.data?.user);
+            }
             userDataMutation.mutate(data?.data?.user?._id);
             localStorage.setItem("userId", data?.data?.user?._id);
             localStorage.setItem("access_token", data?.data?.token);
             // queryClient.invalidateQueries({ queryKey: ["userdata")
             if (!community?._id) {
                 toast.success("Logged In Successfully");
-                setTab(5);
+                setTab(loginRedirectTab);
             } else {
                 joinChannelWithToken.mutate({ id: community?._id + "", token });
             }
@@ -122,26 +126,89 @@ const useAuth = (community?: ICommunity) => {
     const payForTicket = useMutation({
         mutationFn: (data: {
             eventId: string;
-            ticketTypes: {
+            ticketTypes?: {
                 ticketTypeId: string;
                 numberOfTickets: number;
             }[];
+            discountCode?: string;
+            ticketEventType?: "in-person" | "online";
+            donationAmount?: number;
+            products?: {
+                productId: string;
+                quantity: number;
+            }[];
+            foodSelections?: {
+                categoryId: string;
+                optionIds: string[];
+            }[];
+            foodAllergies?: {
+                hasAllergies: boolean;
+                details?: string;
+            };
         }) => httpService.post(`/donations/payment-intent`, data),
         onError: (error: any) => {
             toast.danger(error?.response?.data?.error?.details?.message); 
         },
         onSuccess: (data) => {
-            const paymentUrl = data?.data?.url;
+            const resp = data?.data;
+            const url: string | undefined = resp?.url;
 
-            if (paymentUrl) {
-                // ✅ Open the payment page in a new tab
-                window.open(`${paymentUrl}&eventbtn=true`, "_blank");
+            const isStripeSecret = (val: unknown): val is string =>
+                typeof val === "string" &&
+                /^pi_[a-zA-Z0-9]+_secret_[a-zA-Z0-9]+$/.test(val);
+
+            // 1. Check direct fields in response body
+            let extractedSecret: string | null = null;
+            const directCandidates = [
+                resp?.clientSecret,
+                resp?.paymentIntentSecret,
+                resp?.intent,
+                resp?.paymentIntent,
+            ];
+            for (const candidate of directCandidates) {
+                if (isStripeSecret(candidate)) {
+                    extractedSecret = candidate;
+                    break;
+                }
+            }
+
+            // 2. Check query parameters inside resp.url
+            if (!extractedSecret && url) {
+                try {
+                    const parsedUrl = new URL(url);
+                    const paramCandidates = [
+                        parsedUrl.searchParams.get("clientSecret"),
+                        parsedUrl.searchParams.get("client_secret"),
+                        parsedUrl.searchParams.get("paymentIntent"),
+                        parsedUrl.searchParams.get("payment_intent_client_secret"),
+                        parsedUrl.searchParams.get("intent"),
+                        parsedUrl.searchParams.get("secret"),
+                        ...Array.from(parsedUrl.searchParams.values()),
+                    ];
+                    for (const candidate of paramCandidates) {
+                        if (isStripeSecret(candidate)) {
+                            extractedSecret = candidate;
+                            break;
+                        }
+                    }
+                } catch {
+                    // Invalid URL format, ignore
+                }
+            }
+
+            if (extractedSecret) {
+                setClientSecret(extractedSecret);
+                setPaymentUrl("");
+                setTab(7);
+            } else if (url) {
+                const checkoutUrl = url.includes("?")
+                    ? `${url}&eventbtn=true`
+                    : `${url}?eventbtn=true`;
+                setClientSecret("");
+                setPaymentUrl(checkoutUrl);
+                setTab(7);
             } else {
-                setTab(4)
-
-                console.log(data);
-                
-                // toast.danger("Payment URL not found.");
+                setTab(4);
             }
         },
     });
@@ -368,6 +435,8 @@ const useAuth = (community?: ICommunity) => {
         setEmail,
         setPaymentUrl,
         paymentUrl,
+        clientSecret,
+        setClientSecret,
         forgotMutation,
         formikForgotPassword,
         resetPasswordMutation,

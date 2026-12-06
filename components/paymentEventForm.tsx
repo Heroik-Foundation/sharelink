@@ -1,7 +1,6 @@
 
 // export default PaymentForm;
-import React, { Fragment, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import React, { Fragment, useMemo, useState } from "react";
 import {
   PaymentElement,
   Elements,
@@ -10,6 +9,7 @@ import {
 } from "@stripe/react-stripe-js";
 import type { IEventPayment } from "../model/payment";
 import CustomButton from "./shared/customButton";
+import { getStripe } from "@/utils/stripe";
 // import { useParams } from "react-router-dom";
 
 interface CheckoutFormProps {
@@ -117,14 +117,13 @@ const CheckoutForm: React.FC<CheckoutFormProps> = (props) => {
   );
 };
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUB_KEY as string);
-
 interface PaymentProps {
   payload: IEventPayment;
   setOpen?: any
 }
 
 const Payment: React.FC<PaymentProps> = (props) => {
+  const stripePromise = useMemo(() => getStripe(), []);
   const amount = props.payload.amount;
   //   const fee = 50; // 0.5 gbp
   const percentageToAdd = (amount * 10) / 100;

@@ -51,7 +51,7 @@ export default function TicketSelectionTab({
     const [discountPrice, setDiscountPrice] = useState(-1);
 
     useEffect(() => {
-        if (discountData?.data?.discount) {
+        if (discountData?.data?.discount && totalPrices > 0) {
             const perct =
                 (discountData?.data?.discount / 100 / totalPrices) * 100;
             setDiscountPerctage(perct);
@@ -60,8 +60,11 @@ export default function TicketSelectionTab({
                     ? 0
                     : totalPrices - discountData?.data?.discount / 100,
             );
+        } else {
+            setDiscountPerctage(0);
+            setDiscountPrice(-1);
         }
-    }, [discountData?.data?.discount]);
+    }, [discountData?.data?.discount, totalPrices]);
 
     const Ticketdetails = (text: string, index: number) => {
         const bio = text ?? "";
@@ -69,8 +72,6 @@ export default function TicketSelectionTab({
 
         return displayText;
     };
-
-    console.log((discountData?.data?.discount / 100 / totalPrices) * 100);
 
     return (
         <div className="w-full flex flex-col gap-4 items-center text-foreground ">
@@ -216,7 +217,7 @@ export default function TicketSelectionTab({
                     );
                 })}
 
-                {event?.fundRaiser?.organizations[0]?._id && (
+                {event?.fundRaiser?.organizations?.[0]?._id && (
                     <div className=" w-full flex items-center px-2 p-1 gap-2 border border-foreground rounded-lg ">
                         <div className=" w-75 ">
                             <p className=" text-sm font-bold ">
@@ -224,13 +225,21 @@ export default function TicketSelectionTab({
                             </p>
                         </div>
                         <input
-                            onChange={(e) =>
-                                setDonation(Number(e.target.value))
-                            }
+                            onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === "") {
+                                    setDonation(0);
+                                    return;
+                                }
+                                const parsed = Number(raw);
+                                if (!Number.isNaN(parsed) && parsed >= 0) {
+                                    setDonation(parsed);
+                                }
+                            }}
                             value={donation === 0 ? "" : donation}
                             placeholder="0.00"
                             type="text"
-                            pattern="[0-9]*"
+                            inputMode="decimal"
                             className=" hover:border-0 active:border-0 focus:border-0 px-2 w-25 font-semibold rounded-lg h-8.75 "
                         />
                     </div>
@@ -347,12 +356,12 @@ export default function TicketSelectionTab({
             <div className="w-full flex items-center border-t justify-between border-[#E8E8E8]">
                 <CustomButton
                     loading={
-                        payForTicket?.isLoading || payForTicketFree?.isLoading
+                        payForTicket?.isPending || payForTicketFree?.isPending
                     }
                     isDisabled={
                         (payload.length === 0 && donation === 0) ||
-                        payForTicket?.isLoading ||
-                        payForTicketFree?.isLoading
+                        payForTicket?.isPending ||
+                        payForTicketFree?.isPending
                     }
                     onClick={handlePreview}
                     rounded="44px"
