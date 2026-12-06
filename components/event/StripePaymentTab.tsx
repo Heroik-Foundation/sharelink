@@ -96,20 +96,9 @@ function StripeCheckoutInner({
                     <IoChevronBack size="20px" />
                 </button>
                 <p className="text-xl font-black text-[#37137F]">
-                    Complete Payment
+                    Payment Information
                 </p>
             </div>
-
-            {amount !== undefined && amount > 0 && (
-                <div className="w-full px-4 py-3 bg-[#37137F1A] rounded-2xl flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#37137F]">
-                        Total to Pay
-                    </span>
-                    <span className="text-base font-black text-[#37137F]">
-                        {formatNumber(amount, currency as any)}
-                    </span>
-                </div>
-            )}
 
             <div className="w-full max-h-[55vh] overflow-y-auto px-0.5">
                 <PaymentElement
@@ -133,9 +122,7 @@ function StripeCheckoutInner({
                     rounded="999px"
                     height="50px"
                 >
-                    {amount && amount > 0
-                        ? `Pay ${formatNumber(amount, currency as any)}`
-                        : "Pay Now"}
+                    Finalise
                 </CustomButton>
             </div>
         </form>
