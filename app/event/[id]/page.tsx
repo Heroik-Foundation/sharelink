@@ -28,6 +28,7 @@ import useChat from "@/hooks/useChat";
 import useAuth from "@/hooks/useAuth";
 import { LoginTab } from "@/components/forms";
 import { toast } from "@heroui/react";
+import ViewMap from "@/components/shared/viewMap";
 
 function SharePage() {
     const { isLoading, data: event } = useGetEventData();
@@ -227,6 +228,14 @@ function SharePage() {
                             lineup={lineup}
                             onSelect={handleSelectHeadliner}
                         />
+                        <div className=" w-full lg:block hidden " >
+                            {event?.address && (
+                                <ViewMap
+                                    lat={event?.loc?.coordinates[1]}
+                                    lng={event?.loc?.coordinates[0]}
+                                />
+                            )}
+                        </div>
                     </div>
 
                     {/* Right / Secondary Column */}
@@ -250,10 +259,18 @@ function SharePage() {
                                     </p>
                                 </div>
                             )}
-
+                        {/* Map */}
                         {/* Event Countdown */}
                         <CountdownTimer targetTime={event?.endTime ?? ""} />
 
+                        <div className=" w-full lg:hidden " >
+                            {event?.address && (
+                                <ViewMap
+                                    lat={event?.loc?.coordinates[1]}
+                                    lng={event?.loc?.coordinates[0]}
+                                />
+                            )}
+                        </div>
                         {/* Fundraising */}
                         <FundraisingSection event={event} />
 
