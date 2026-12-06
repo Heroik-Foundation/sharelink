@@ -10,18 +10,18 @@ export default function EventHeader({ event, totalTickets }: any) {
     const minPrice =
         event?.ticketing?.length > 0
             ? Math.min(
-                  ...event.ticketing.map((t: IEventTicket) => t.ticketPrice),
-              )
+                ...event.ticketing.map((t: IEventTicket) => t.ticketPrice),
+            )
             : 0;
 
     const hasLimit = event?.ticketing?.[0]?.signUpLimit > 0;
     const spotsText = hasLimit
         ? totalTickets === 0
             ? "Sold Out"
-            : `${totalTickets} Spots Available`
+            : `Tickets Available`
         : totalTickets > 0
-          ? `${totalTickets} Spots Available`
-          : "Tickets Available";
+            ? `Tickets Available`
+            : "Tickets Available";
 
     return (
         <div className="w-full p-4 bg-white rounded-2xl border border-[#F0EDF7] shadow-[0_2px_10px_rgba(0,0,0,0.05)] flex flex-col gap-2.5 text-[#37137F]">
@@ -54,7 +54,7 @@ export default function EventHeader({ event, totalTickets }: any) {
             </div>
 
             {event?.ticketing?.length > 0 && (
-                <div className="w-full flex justify-between items-center gap-3 flex-wrap">
+                <div className="w-full flex flex-col justify-between gap-3 flex-wrap">
                     <div className="flex gap-2.5 items-center">
                         <TicketIcon />
                         <p className="text-xs font-semibold text-[#37137F]">

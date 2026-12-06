@@ -161,10 +161,15 @@ export default function TicketPreviewTab({
                         </>
                     )}
 
-                    <p className="text-sm font-bold">Donation</p>
-                    <p className="font-black text-right">
-                        {formatNumber(donation, event?.currency as any)}
-                    </p>
+                    {donation > 0 && (
+                        <>
+
+                            <p className="text-sm font-bold">Donation</p>
+                            <p className="font-black text-right">
+                                {formatNumber(donation, event?.currency as any)}
+                            </p>
+                        </>
+                    )}
 
                     <p className="text-sm font-bold">Service Fee</p>
                     <p className="font-black text-right">
@@ -207,7 +212,7 @@ export default function TicketPreviewTab({
                     rounded="999px"
                     height="50px"
                 >
-                    Get Ticket (s)
+                    Proceed
                 </CustomButton>
             </div>
         </div>
