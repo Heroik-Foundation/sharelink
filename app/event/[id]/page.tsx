@@ -142,37 +142,6 @@ function SharePage() {
                                     }}
                                 />
                             )}
-
-                            {/* Top-Right Action Icons */}
-                            {/* <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    aria-label="Share event"
-                                    onClick={handleShare}
-                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center text-[#37137F] hover:bg-white transition-colors cursor-pointer"
-                                >
-                                    <IoShareSocialOutline className="w-4 h-4" />
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label={
-                                        isLiked
-                                            ? "Remove from favorites"
-                                            : "Add to favorites"
-                                    }
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsLiked((prev) => !prev);
-                                    }}
-                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center hover:bg-white transition-colors cursor-pointer"
-                                >
-                                    {isLiked ? (
-                                        <IoHeart className="w-4 h-4 text-[#E53935]" />
-                                    ) : (
-                                        <IoHeartOutline className="w-4 h-4 text-[#37137F]" />
-                                    )}
-                                </button>
-                            </div> */}
                         </div>
 
                         {/* Event Host Pill Card */}
