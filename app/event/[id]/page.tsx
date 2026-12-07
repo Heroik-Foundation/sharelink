@@ -228,14 +228,12 @@ function SharePage() {
                             lineup={lineup}
                             onSelect={handleSelectHeadliner}
                         />
-                        <div className=" w-full lg:block hidden " >
-                            {event?.address && (
-                                <ViewMap
-                                    lat={event?.loc?.coordinates[1]}
-                                    lng={event?.loc?.coordinates[0]}
-                                />
-                            )}
-                        </div>
+                        {event?.address && (
+                            <ViewMap
+                                lat={event?.loc?.coordinates[1]}
+                                lng={event?.loc?.coordinates[0]}
+                            />
+                        )}
                     </div>
 
                     {/* Right / Secondary Column */}
@@ -259,18 +257,9 @@ function SharePage() {
                                     </p>
                                 </div>
                             )}
-                        {/* Map */}
                         {/* Event Countdown */}
                         <CountdownTimer targetTime={event?.endTime ?? ""} />
 
-                        <div className=" w-full lg:hidden " >
-                            {event?.address && (
-                                <ViewMap
-                                    lat={event?.loc?.coordinates[1]}
-                                    lng={event?.loc?.coordinates[0]}
-                                />
-                            )}
-                        </div>
                         {/* Fundraising */}
                         <FundraisingSection event={event} />
 
