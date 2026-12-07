@@ -367,7 +367,7 @@ export default function TicketSelectionTab({
                     rounded="44px"
                     height="50px"
                 >
-                    Get Ticket (s)
+                    Proceed
                 </CustomButton>
             </div>
         </div>
