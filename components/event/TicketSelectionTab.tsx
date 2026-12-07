@@ -9,6 +9,7 @@ import { FaMinus, FaPlus } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import { IoCheckmark } from "react-icons/io5";
 import { FaCircleCheck } from "react-icons/fa6";
+import MarkdownPreview from "./eventDescription";
 
 export default function TicketSelectionTab({
     event,
@@ -43,13 +44,14 @@ export default function TicketSelectionTab({
     donation: number;
     setDonation: (by: number) => void;
 }) {
+
     const [code, setCode] = useState("");
     const [textIndex, setTextIndex] = useState(-1);
     const [discountPerctage, setDiscountPerctage] = useState(0);
     const [discountPrice, setDiscountPrice] = useState(-1);
 
     useEffect(() => {
-        if (discountData?.data?.discount) {
+        if (discountData?.data?.discount && totalPrices > 0) {
             const perct =
                 (discountData?.data?.discount / 100 / totalPrices) * 100;
             setDiscountPerctage(perct);
@@ -58,8 +60,11 @@ export default function TicketSelectionTab({
                     ? 0
                     : totalPrices - discountData?.data?.discount / 100,
             );
+        } else {
+            setDiscountPerctage(0);
+            setDiscountPrice(-1);
         }
-    }, [discountData?.data?.discount]);
+    }, [discountData?.data?.discount, totalPrices]);
 
     const Ticketdetails = (text: string, index: number) => {
         const bio = text ?? "";
@@ -67,8 +72,6 @@ export default function TicketSelectionTab({
 
         return displayText;
     };
-
-    console.log((discountData?.data?.discount / 100 / totalPrices) * 100);
 
     return (
         <div className="w-full flex flex-col gap-4 items-center text-foreground ">
@@ -117,7 +120,7 @@ export default function TicketSelectionTab({
                                     </p>
 
                                     {isUnavailable ? (
-                                        <div className="w-[116px] text-primary px-2 flex justify-between items-center rounded-lg">
+                                        <div className="w-29 text-primary px-2 flex justify-between items-center rounded-lg">
                                             <p className="text-[10px] font-semibold text-center">
                                                 {!salesStarted
                                                     ? `Sales Starts on ${dateFormat(item?.salesStartDate) + " " + timeFormat(item?.salesEndDate)}`
@@ -148,7 +151,7 @@ export default function TicketSelectionTab({
                                                 value={count}
                                                 readOnly
                                                 placeholder="0"
-                                                className="focus:border-0 bg-foreground w-[40px] h-[40px] rounded-md text-white outline-none font-bold text-lg text-center"
+                                                className="focus:border-0 bg-foreground w-10 h-10 rounded-md text-white outline-none font-bold text-lg text-center"
                                             />
                                             <button
                                                 role="button"
@@ -179,7 +182,7 @@ export default function TicketSelectionTab({
                                                 value={count}
                                                 readOnly
                                                 placeholder="0"
-                                                className="focus:border-0 rounded-md bg-foreground w-[30px] h-[31px] text-white outline-none text-center"
+                                                className="focus:border-0 rounded-md bg-foreground w-7.5 h-7.75 text-white outline-none text-center"
                                             />
                                             <button
                                                 role="button"
@@ -202,56 +205,45 @@ export default function TicketSelectionTab({
                                 <p className=" text-[10px] font-medium text-primary ">
                                     ({item?.spotsLeft} Tickets Available:)
                                 </p>
-                                <p className="text-[10px] font-semibold text-primary">
+                                <p className="text-[10px] font-semibold mb-4 text-primary">
                                     {"Sale Ends On " +
                                         dateFormat(item?.salesEndDate) +
                                         " " +
                                         timeFormat(item?.salesEndDate)}
                                 </p>
-                                <p className="text-[10px] font-medium mt-3 text-primary">
-                                    <ReactMarkdown>
-                                        {Ticketdetails(
-                                            item?.ticketDetails,
-                                            index,
-                                        )}
-                                    </ReactMarkdown>
-                                    <span
-                                        onClick={() =>
-                                            setTextIndex((prev) =>
-                                                prev === index ? -1 : index,
-                                            )
-                                        }
-                                        className={` ${item?.ticketDetails?.length > 50 ? "" : " hidden "} text-[#B00062] `}
-                                    >
-                                        {textIndex === index
-                                            ? "See Less"
-                                            : "View more"}
-                                    </span>
-                                </p>
+                                <MarkdownPreview content={item?.ticketDetails} collapsible={true} />
                             </div>
                         </div>
                     );
                 })}
 
-                {/* {event?.fundRaiser?.organizations[0]?._id && (
+                {event?.fundRaiser?.organizations?.[0]?._id && (
                     <div className=" w-full flex items-center px-2 p-1 gap-2 border border-foreground rounded-lg ">
-                        <div className=" w-[300px] ">
+                        <div className=" w-75 ">
                             <p className=" text-sm font-bold ">
                                 Please make a donation
                             </p>
                         </div>
                         <input
-                            onChange={(e) =>
-                                setDonation(Number(e.target.value))
-                            }
+                            onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === "") {
+                                    setDonation(0);
+                                    return;
+                                }
+                                const parsed = Number(raw);
+                                if (!Number.isNaN(parsed) && parsed >= 0) {
+                                    setDonation(parsed);
+                                }
+                            }}
                             value={donation === 0 ? "" : donation}
                             placeholder="0.00"
                             type="text"
-                            pattern="[0-9]*"
-                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-[100px] font-semibold rounded-lg h-[35px] "
+                            inputMode="decimal"
+                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-25 font-semibold rounded-lg h-8.75 "
                         />
                     </div>
-                )} */}
+                )}
                 {totalPrices > 0 && (
                     <div className=" w-full flex items-center p-1 gap-1 border border-foreground rounded-lg ">
                         <input
@@ -261,7 +253,7 @@ export default function TicketSelectionTab({
                                     ? discountData?.data?.code
                                     : code
                             }
-                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-full font-semibold rounded-lg h-[35px] "
+                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-full font-semibold rounded-lg h-8.75 "
                         />
                         <div className=" w-fit ">
                             {!discountData?.data?.discount && (
@@ -364,12 +356,12 @@ export default function TicketSelectionTab({
             <div className="w-full flex items-center border-t justify-between border-[#E8E8E8]">
                 <CustomButton
                     loading={
-                        payForTicket?.isLoading || payForTicketFree?.isLoading
+                        payForTicket?.isPending || payForTicketFree?.isPending
                     }
                     isDisabled={
                         (payload.length === 0 && donation === 0) ||
-                        payForTicket?.isLoading ||
-                        payForTicketFree?.isLoading
+                        payForTicket?.isPending ||
+                        payForTicketFree?.isPending
                     }
                     onClick={handlePreview}
                     rounded="44px"

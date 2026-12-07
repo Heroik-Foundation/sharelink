@@ -32,42 +32,30 @@ const CountdownTimer = ({ targetTime }: { targetTime: string }) => {
         return () => clearInterval(intervalRef.current);
     }, [targetTime]);
 
+    const units = [
+        { label: "Days", value: timeLeft?.days ?? 0 },
+        { label: "Hours", value: timeLeft?.hours ?? 0 },
+        { label: "Minutes", value: timeLeft?.minutes ?? 0 },
+        { label: "Seconds", value: timeLeft?.seconds ?? 0 },
+    ];
+
     return (
-        <div className=" w-full flex flex-col gap-2 items-center ">
+        <div className="w-full flex flex-col gap-3 items-center">
             <LabelText>Event Countdown</LabelText>
-            <div className=" w-fit flex gap-3 ">
-                <div className=" flex gap-2 flex-col items-center ">
-                    <div className=" w-[64px] h-[90px] flex justify-center items-center bg-[#37137F4D] text-[30px] text-primary font-bold rounded-[7px] ">
-                        <p className=" pt-2 ">
-                            {timeLeft?.days ? timeLeft?.days : 0}
+            <div className="grid grid-cols-4 gap-3 w-full max-w-[340px]">
+                {units.map((unit) => (
+                    <div
+                        key={unit.label}
+                        className="flex flex-col items-center gap-1.5"
+                    >
+                        <div className="w-full h-[82px] flex justify-center items-center bg-[#37137F4D] text-[34px] text-[#37137F] font-black rounded-xl leading-none">
+                            <span>{unit.value}</span>
+                        </div>
+                        <p className="text-xs text-[#37137F] font-extrabold">
+                            {unit.label}
                         </p>
                     </div>
-                    <p className=" text-xs text-primary font-black ">Days</p>
-                </div>
-                <div className=" flex gap-2 flex-col items-center ">
-                    <div className=" w-[64px] h-[90px] flex justify-center items-center bg-[#37137F4D] text-[30px] text-primary font-bold rounded-[7px] ">
-                        <p className=" pt-2 ">
-                            {timeLeft?.hours ? timeLeft?.hours : 0}
-                        </p>
-                    </div>
-                    <p className=" text-xs text-primary font-black ">Hours</p>
-                </div>
-                <div className=" flex gap-2 flex-col items-center ">
-                    <div className=" w-[64px] h-[90px] flex justify-center items-center bg-[#37137F4D] text-[30px] text-primary font-bold rounded-[7px] ">
-                        <p className=" pt-2 ">
-                            {timeLeft?.minutes ? timeLeft?.minutes : 0}
-                        </p>
-                    </div>
-                    <p className=" text-xs text-primary font-black ">Minutes</p>
-                </div>
-                <div className=" flex gap-2 flex-col items-center ">
-                    <div className=" w-[64px] h-[90px] flex justify-center items-center bg-[#37137F4D] text-[30px] text-primary font-bold rounded-[7px] ">
-                        <p className=" pt-2 ">
-                            {timeLeft?.seconds ? timeLeft?.seconds : 0}
-                        </p>
-                    </div>
-                    <p className=" text-xs text-primary font-black ">Seconds</p>
-                </div>
+                ))}
             </div>
         </div>
     );

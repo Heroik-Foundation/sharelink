@@ -8,8 +8,8 @@ export default function LabelText(
     }
 ) {
     return(
-        <div className=" w-fit h-[35px] mx-auto rounded-xl bg-[#37137F26] flex justify-center items-center px-4 " >
-            <p className=" text-sm font-extrabold " >{children}</p>
+        <div className=" w-fit h-[32px] mx-auto rounded-lg bg-[#37137F26] flex justify-center items-center px-4 " >
+            <p className=" text-[13px] font-extrabold text-[#37137F] " >{children}</p>
         </div>
     )
 }
