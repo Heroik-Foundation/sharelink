@@ -62,13 +62,13 @@ function SharePage() {
         event?.guests ??
         [];
 
+    const recipientCharities = event?.fundRaiser?.recipientCharities ?? [];
+
     const charityPartnerName =
-        event?.fundRaiser?.organizations &&
-            Array.isArray(event.fundRaiser.organizations) &&
-            event.fundRaiser.organizations.length > 0
-            ? typeof event.fundRaiser.organizations[0] === "string"
-                ? event.fundRaiser.organizations[0]
-                : (event.fundRaiser.organizations[0]?.name ?? "")
+        Array.isArray(recipientCharities) && recipientCharities.length > 0
+            ? typeof recipientCharities[0] === "string"
+                ? recipientCharities[0]
+                : (recipientCharities[0]?.name ?? "")
             : "";
 
     const handleShowType = (type: string) => {
@@ -197,20 +197,9 @@ function SharePage() {
                             lineup={lineup}
                             onSelect={handleSelectHeadliner}
                         />
-                        {event?.address && (
-                            <ViewMap
-                                lat={event?.loc?.coordinates[1]}
-                                lng={event?.loc?.coordinates[0]}
-                            />
-                        )}
-                    </div>
-
-                    {/* Right / Secondary Column */}
-                    <div className="w-full lg:w-[42%] flex flex-col gap-6 lg:sticky lg:top-8">
                         {/* Donation Card */}
-                        {event?.fundRaiser?.organizations &&
-                            Array.isArray(event.fundRaiser.organizations) &&
-                            event.fundRaiser.organizations.length > 0 && (
+                        {Array.isArray(recipientCharities) &&
+                            recipientCharities.length > 0 && (
                                 <div className="w-full bg-white rounded-[20px] border border-[#F0EDF7] shadow-[0_2px_10px_rgba(0,0,0,0.06)] py-4 px-5 flex flex-col items-center gap-3.5">
                                     <LabelText>
                                         Please Make A Donation
@@ -226,6 +215,16 @@ function SharePage() {
                                     </p>
                                 </div>
                             )}
+                        {event?.address && (
+                            <ViewMap
+                                lat={event?.loc?.coordinates[1]}
+                                lng={event?.loc?.coordinates[0]}
+                            />
+                        )}
+                    </div>
+
+                    {/* Right / Secondary Column */}
+                    <div className="w-full lg:w-[42%] flex flex-col gap-6 lg:sticky lg:top-8">
                         {/* Event Countdown */}
                         <CountdownTimer targetTime={event?.endTime ?? ""} />
 
@@ -308,7 +307,7 @@ function SharePage() {
                         </p>
                     </div>
                     <div className="mt-6 flex flex-col max-h-[70vh] overflow-y-auto h-[70vh] gap-3">
-                        {event?.fundRaiser?.organizations?.map((item) => {
+                        {recipientCharities.map((item) => {
                             return (
                                 <div
                                     key={item?._id ?? item?.name}

@@ -149,6 +149,7 @@ export interface IEventDashboard {
 
 interface IFundRaiser {
     organizations: IOrganization[];
+    recipientCharities?: IOrganization[];
     fundRaised: number;
     goalReached: boolean;
     fundRaisingGoal: number;

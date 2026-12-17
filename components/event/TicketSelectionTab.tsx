@@ -235,13 +235,11 @@ export default function TicketSelectionTab({
                     );
                 })}
 
-                {event?.fundRaiser?.organizations?.[0]?._id && (
-                    <div className=" w-full flex items-center px-2 p-1 gap-2 border border-foreground rounded-lg ">
-                        <div className=" w-75 ">
-                            <p className=" text-sm font-bold ">
-                                Please make a donation
-                            </p>
-                        </div>
+                {(event?.fundRaiser?.recipientCharities?.length ?? 0) > 0 && (
+                    <div className="w-full flex items-center justify-between px-4 py-2.5 gap-3 border border-[#D8D0E8] rounded-xl bg-white">
+                        <p className="text-sm font-bold text-[#37137F] shrink-0">
+                            Please make a donation
+                        </p>
                         <input
                             onChange={(e) => {
                                 const raw = e.target.value;
@@ -255,10 +253,10 @@ export default function TicketSelectionTab({
                                 }
                             }}
                             value={donation === 0 ? "" : donation}
-                            placeholder="0.00"
+                            placeholder={formatNumber(0, event?.currency as any)}
                             type="text"
                             inputMode="decimal"
-                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-25 font-semibold rounded-lg h-8.75 "
+                            className="w-28 text-right font-extrabold text-base text-[#37137F] placeholder:text-[#37137F] focus:outline-none bg-transparent"
                         />
                     </div>
                 )}
