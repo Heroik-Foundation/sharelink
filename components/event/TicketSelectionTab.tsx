@@ -63,8 +63,8 @@ export default function TicketSelectionTab({
     }, [discountData?.data?.discount, totalPrices]);
 
     return (
-        <div className="w-full flex flex-col gap-4 items-center text-foreground ">
-            <div className="pb-3 w-full flex flex-col items-center text-center gap-1 border-b border-[#E8E8E8]">
+        <div className="w-full flex flex-col gap-4 items-start text-foreground ">
+            <div className="pb-3 w-full flex flex-col items-start text-center gap-1 border-b border-[#E8E8E8]">
                 <p className="text-xl font-black text-[#37137F] capitalize">
                     {event?.name}
                 </p>
