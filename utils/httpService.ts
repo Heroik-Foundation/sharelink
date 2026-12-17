@@ -18,7 +18,7 @@ unsecureHttpService.interceptors.response.use((data) => {
 
 httpService.interceptors.request.use(
   function (config: any) {
-    const token = localStorage.getItem("access_token")
+    const token = typeof window !== "undefined" ? sessionStorage.getItem("access_token") : null;
     
     if (token) {
       config.headers["Authorization"] = "Bearer " +token

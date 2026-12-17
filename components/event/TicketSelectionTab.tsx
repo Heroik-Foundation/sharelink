@@ -152,7 +152,7 @@ export default function TicketSelectionTab({
 
                                 {isUnavailable ? (
                                     !salesStarted ? (
-                                        <div className="shrink-0 bg-[#37137F1A] text-[#37137F] px-3 py-2 rounded-xl text-center max-w-[130px]">
+                                        <div className="shrink-0 bg-[#37137F1A] text-[#37137F] px-3 py-2 rounded-xl text-center max-w-32.5">
                                             <p className="text-[11px] font-bold leading-tight">
                                                 Sales Starts{" "}
                                                 {dateFormat(

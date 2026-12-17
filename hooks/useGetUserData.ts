@@ -80,7 +80,7 @@ export const useUserYearlyEvent = () => {
  */
 export const useEventByUserId = () => {
     const { id } = useParams();
-    const userId = localStorage.getItem("userId");
+    const userId = typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
 
     const query = useQuery({
         queryKey: ["userticket", id],
