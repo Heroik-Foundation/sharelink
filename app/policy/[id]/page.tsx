@@ -19,7 +19,7 @@ export default function PolicyPage() {
     console.log(event);
 
     const [isOpen, setIsOpen] = useState(false); 
-    const userId = localStorage.getItem("userId");
+    const userId = typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
     const { user, userDataMutation, tabRefund, setTabRefund, refundMutation } = useAuth();
 
     const router = useRouter();

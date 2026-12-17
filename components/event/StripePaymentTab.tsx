@@ -11,7 +11,6 @@ import {
 import { IoChevronBack } from "react-icons/io5";
 import { toast } from "@heroui/react";
 import CustomButton from "../shared/customButton";
-import { formatNumber } from "@/utils/numberFormat";
 import { getStripe } from "@/utils/stripe";
 
 interface StripeCheckoutInnerProps {

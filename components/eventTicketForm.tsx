@@ -83,10 +83,10 @@ export default function EventTicketForm({
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL as string;
 
     const userId =
-        typeof window !== "undefined" ? localStorage.getItem("userId") : null;
+        typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
     const token =
         typeof window !== "undefined"
-            ? localStorage.getItem("access_token")
+            ? sessionStorage.getItem("access_token")
             : null;
 
     const totalTickets = payload.reduce(

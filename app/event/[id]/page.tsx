@@ -122,13 +122,13 @@ function SharePage() {
     return (
         <LoadingAnimation loading={isLoading}>
             <div className="w-full min-h-screen bg-white text-[#37137F]">
-                <div className="w-full max-w-[480px] lg:max-w-5xl mx-auto flex lg:flex-row flex-col gap-5 lg:gap-10 px-4 lg:px-8 pt-3 lg:py-8 pb-24 lg:pb-12">
+                <div className="w-full max-w-120 lg:max-w-5xl mx-auto flex lg:flex-row flex-col gap-5 lg:gap-10 px-4 lg:px-8 pt-3 lg:py-8 pb-24 lg:pb-12">
                     {/* Left / Main Column */}
                     <div className="w-full lg:w-[58%] flex flex-col gap-4">
                         {/* Hero Image with Top-Right Share & Favorite Buttons */}
                         <div
                             onClick={() => handleShowType("event")}
-                            className="w-full h-[230px] sm:h-[280px] lg:h-[320px] relative rounded-2xl overflow-hidden bg-[#F5F3FA] cursor-pointer"
+                            className="w-full h-57.5 sm:h-70 lg:h-80 relative rounded-2xl overflow-hidden bg-[#F5F3FA] cursor-pointer"
                         >
                             {event?.photo && (
                                 <CustomImage
@@ -142,44 +142,13 @@ function SharePage() {
                                     }}
                                 />
                             )}
-
-                            {/* Top-Right Action Icons */}
-                            {/* <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    aria-label="Share event"
-                                    onClick={handleShare}
-                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center text-[#37137F] hover:bg-white transition-colors cursor-pointer"
-                                >
-                                    <IoShareSocialOutline className="w-4 h-4" />
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label={
-                                        isLiked
-                                            ? "Remove from favorites"
-                                            : "Add to favorites"
-                                    }
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsLiked((prev) => !prev);
-                                    }}
-                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center hover:bg-white transition-colors cursor-pointer"
-                                >
-                                    {isLiked ? (
-                                        <IoHeart className="w-4 h-4 text-[#E53935]" />
-                                    ) : (
-                                        <IoHeartOutline className="w-4 h-4 text-[#37137F]" />
-                                    )}
-                                </button>
-                            </div> */}
                         </div>
 
                         {/* Event Host Pill Card */}
                         <button
                             type="button"
                             onClick={() => setShowHost(true)}
-                            className="w-fit min-w-[175px] flex items-center gap-2.5 px-3 py-2 bg-white border border-[#E6E2F0] rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:bg-[#37137F]/5 transition-colors cursor-pointer text-left"
+                            className="w-fit min-w-43.75 flex items-center gap-2.5 px-3 py-2 bg-white border border-[#E6E2F0] rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:bg-[#37137F]/5 transition-colors cursor-pointer text-left"
                         >
                             <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 border border-[#E6E2F0] bg-[#37137F]/10">
                                 {hostAvatar ? (
