@@ -43,9 +43,6 @@ export default function TicketSelectionTab({
 }) {
 
     const [code, setCode] = useState("");
-    const [expandedTickets, setExpandedTickets] = useState<
-        Record<string, boolean>
-    >({});
     const [discountPerctage, setDiscountPerctage] = useState(0);
     const [discountPrice, setDiscountPrice] = useState(-1);
 
@@ -64,23 +61,6 @@ export default function TicketSelectionTab({
             setDiscountPrice(-1);
         }
     }, [discountData?.data?.discount, totalPrices]);
-
-    const toggleTicketDetails = (ticketId: string) => {
-        setExpandedTickets((prev) => ({
-            ...prev,
-            [ticketId]: !prev[ticketId],
-        }));
-    };
-
-    const toPlainText = (content?: string) => {
-        if (!content) return "";
-        return content
-            .replace(/<[^>]*>/g, " ")
-            .replace(/&(?:amp;)?(?:nbsp|#160|#x0*a0);/gi, " ")
-            .replace(/[*_~`#>]/g, "")
-            .replace(/\s+/g, " ")
-            .trim();
-    };
 
     return (
         <div className="w-full flex flex-col gap-4 items-center text-foreground ">
@@ -118,10 +98,6 @@ export default function TicketSelectionTab({
                         item?.signUpLimit === 0 || !item?.signUpLimit;
 
                     const hasDetails = !isContentEmpty(item?.ticketDetails);
-                    const plainDetails = toPlainText(item?.ticketDetails);
-                    const PREVIEW_LIMIT = 105;
-                    const isLongDetails = plainDetails.length > PREVIEW_LIMIT;
-                    const isExpanded = Boolean(expandedTickets[item._id]);
 
                     return (
                         <div
@@ -244,45 +220,15 @@ export default function TicketSelectionTab({
 
                             {hasDetails && (
                                 <div className="w-full mt-2.5 pt-2 border-t border-[#F2EFF8]">
-                                    {isLongDetails && !isExpanded ? (
-                                        <p className="text-xs leading-relaxed text-[#111111]">
-                                            {plainDetails
-                                                .slice(0, PREVIEW_LIMIT)
-                                                .trimEnd()}
-                                            ...{" "}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    toggleTicketDetails(
-                                                        item._id,
-                                                    )
-                                                }
-                                                className="text-[#B00062] font-semibold hover:opacity-80 transition-opacity cursor-pointer inline"
-                                            >
-                                                View more
-                                            </button>
-                                        </p>
-                                    ) : (
-                                        <div className="flex flex-col gap-1">
-                                            <MarkdownPreview
-                                                content={item?.ticketDetails}
-                                                className="text-xs leading-relaxed text-[#111111]"
-                                            />
-                                            {isLongDetails && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        toggleTicketDetails(
-                                                            item._id,
-                                                        )
-                                                    }
-                                                    className="self-start text-xs text-[#B00062] font-semibold hover:opacity-80 transition-opacity cursor-pointer"
-                                                >
-                                                    View less
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
+                                    <MarkdownPreview
+                                        content={item?.ticketDetails}
+                                        collapsible={true}
+                                        collapsedHeight={56}
+                                        moreText="View more"
+                                        lessText="View less"
+                                        buttonClassName="text-[#B00062] font-semibold hover:text-[#B00062]/80"
+                                        className="text-xs leading-relaxed text-[#111111]"
+                                    />
                                 </div>
                             )}
                         </div>
