@@ -31,17 +31,17 @@ export function SuccessTab({
                 View Ticket On The App
             </CustomButton>
             {/* <div className="w-full flex-col mt-auto pb-4 flex "> */}
-                <div className=" w-full flex flex-col gap-3 ">
-                    <p className=" text-sm font-medium ">
-                        Use the Hiroek app <br/> Everything you need for your event,
-                        in one place.
-                    </p>
-                    <div className=" list-disc text-xs flex flex-col gap-1 ">
-                        <li>• Access your tickets</li>
-                        <li>•⁠ Get updates & reminders</li>
-                        <li>•⁠ View your bookings</li>
-                    </div>
+            <div className=" w-full flex flex-col gap-3 ">
+                <p className=" text-sm font-medium ">
+                    Use the Hiroek app <br /> Everything you need for your event,
+                    in one place.
+                </p>
+                <div className=" list-disc text-xs flex flex-col gap-1 ">
+                    <li>• Access your tickets</li>
+                    <li>•⁠ Get updates & reminders</li>
+                    <li>•⁠ View your bookings</li>
                 </div>
+            </div>
             {/* </div> */}
         </div>
     );
@@ -57,7 +57,7 @@ export function AppDownloadTab({ channel }: { channel?: boolean }) {
             </p>
             <div className="w-full flex flex-col gap-4">
                 <div className="flex w-full justify-between items-center">
-                    <div className=" h-[44px] w-[148px] ">
+                    <div className=" h-11 w-37 ">
                         <CustomImage
                             src="/images/google.png"
                             alt="google"
@@ -76,12 +76,12 @@ export function AppDownloadTab({ channel }: { channel?: boolean }) {
                             bgColor="#37137F4D"
                             height="44px"
                         >
-                            <p className=" font-extrabold ">Download</p>
+                            <p className=" font-extrabold ">Get In</p>
                         </CustomButton>
                     </a>
                 </div>
                 <div className="flex w-full justify-between items-center">
-                    <div className=" h-[44px] w-[148px] ">
+                    <div className=" h-11 w-37 ">
                         <CustomImage
                             src="/images/apple.png"
                             alt="apple"
@@ -100,7 +100,7 @@ export function AppDownloadTab({ channel }: { channel?: boolean }) {
                             bgColor="#37137F4D"
                             height="44px"
                         >
-                            <p className=" font-extrabold ">Download</p>
+                            <p className=" font-extrabold ">Get In</p>
                         </CustomButton>
                     </a>
                 </div>
