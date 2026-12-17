@@ -45,7 +45,7 @@ const useAuth = (community?: ICommunity, loginRedirectTab = 5) => {
         onSuccess: () => {
             toast.success("Signed Up Successfully");
 
-            localStorage.setItem("email", formikSignup.values.email);
+            sessionStorage.setItem("email", formikSignup.values.email);
             setEmail(formikSignup.values.email);
             setTab(1);
         },
@@ -85,8 +85,8 @@ const useAuth = (community?: ICommunity, loginRedirectTab = 5) => {
                 setUser(data?.data?.user);
             }
             userDataMutation.mutate(data?.data?.user?._id);
-            localStorage.setItem("userId", data?.data?.user?._id);
-            localStorage.setItem("access_token", data?.data?.token);
+            sessionStorage.setItem("userId", data?.data?.user?._id);
+            sessionStorage.setItem("access_token", data?.data?.token);
             // queryClient.invalidateQueries({ queryKey: ["userdata")
             if (!community?._id) {
                 toast.success("Logged In Successfully");

@@ -18,14 +18,14 @@ export default function Message() {
     const router = useRouter();
 
     const { formik, loadingChat } = useChat();
-    const userId = localStorage.getItem("userId");
+    const userId = typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL as string;
 
     const searchParams = useSearchParams();
 
     const id = searchParams.get("id");
 
-    const token = localStorage.getItem("access_token");
+    const token = typeof window !== "undefined" ? sessionStorage.getItem("access_token") : null;
     const { isLoading, data: event } = useGetEventData();
     const { data, refetch, isLoading: loading } = useConversationMessageData();
 
