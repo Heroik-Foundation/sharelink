@@ -63,8 +63,8 @@ export default function TicketSelectionTab({
     }, [discountData?.data?.discount, totalPrices]);
 
     return (
-        <div className="w-full flex flex-col gap-4 items-center text-foreground ">
-            <div className="pb-3 w-full flex flex-col items-center text-center gap-1 border-b border-[#E8E8E8]">
+        <div className="w-full flex flex-col gap-4 items-start text-foreground ">
+            <div className="pb-3 w-full flex flex-col items-start text-center gap-1 border-b border-[#E8E8E8]">
                 <p className="text-xl font-black text-[#37137F] capitalize">
                     {event?.name}
                 </p>
@@ -235,13 +235,11 @@ export default function TicketSelectionTab({
                     );
                 })}
 
-                {event?.fundRaiser?.organizations?.[0]?._id && (
-                    <div className=" w-full flex items-center px-2 p-1 gap-2 border border-foreground rounded-lg ">
-                        <div className=" w-75 ">
-                            <p className=" text-sm font-bold ">
-                                Please make a donation
-                            </p>
-                        </div>
+                {(event?.fundRaiser?.recipientCharities?.length ?? 0) > 0 && (
+                    <div className="w-full flex items-center justify-between px-4 py-2.5 gap-3 border border-[#D8D0E8] rounded-xl bg-white">
+                        <p className="text-sm font-bold text-[#37137F] shrink-0">
+                            Please make a donation
+                        </p>
                         <input
                             onChange={(e) => {
                                 const raw = e.target.value;
@@ -255,10 +253,10 @@ export default function TicketSelectionTab({
                                 }
                             }}
                             value={donation === 0 ? "" : donation}
-                            placeholder="0.00"
+                            placeholder={formatNumber(0, event?.currency as any)}
                             type="text"
                             inputMode="decimal"
-                            className=" hover:border-0 active:border-0 focus:border-0 px-2 w-25 font-semibold rounded-lg h-8.75 "
+                            className="w-28 text-right font-extrabold text-base text-[#37137F] placeholder:text-[#37137F] focus:outline-none bg-transparent"
                         />
                     </div>
                 )}
