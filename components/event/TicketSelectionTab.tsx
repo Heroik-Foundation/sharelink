@@ -4,12 +4,9 @@ import { dateFormat, timeFormat } from "../../utils/dateFormat";
 import type { IEvent } from "../../model/event";
 import { IUserDetail } from "@/model/user";
 import { useEffect, useState } from "react";
-import { textLimit } from "@/utils/textlimit";
 import { FaMinus, FaPlus } from "react-icons/fa";
-import ReactMarkdown from "react-markdown";
-import { IoCheckmark } from "react-icons/io5";
 import { FaCircleCheck } from "react-icons/fa6";
-import MarkdownPreview from "./eventDescription";
+import MarkdownPreview, { isContentEmpty } from "./eventDescription";
 
 export default function TicketSelectionTab({
     event,
@@ -46,7 +43,9 @@ export default function TicketSelectionTab({
 }) {
 
     const [code, setCode] = useState("");
-    const [textIndex, setTextIndex] = useState(-1);
+    const [expandedTickets, setExpandedTickets] = useState<
+        Record<string, boolean>
+    >({});
     const [discountPerctage, setDiscountPerctage] = useState(0);
     const [discountPrice, setDiscountPrice] = useState(-1);
 
@@ -66,28 +65,38 @@ export default function TicketSelectionTab({
         }
     }, [discountData?.data?.discount, totalPrices]);
 
-    const Ticketdetails = (text: string, index: number) => {
-        const bio = text ?? "";
-        const displayText = index === textIndex ? bio : textLimit(bio, 50);
+    const toggleTicketDetails = (ticketId: string) => {
+        setExpandedTickets((prev) => ({
+            ...prev,
+            [ticketId]: !prev[ticketId],
+        }));
+    };
 
-        return displayText;
+    const toPlainText = (content?: string) => {
+        if (!content) return "";
+        return content
+            .replace(/<[^>]*>/g, " ")
+            .replace(/&(?:amp;)?(?:nbsp|#160|#x0*a0);/gi, " ")
+            .replace(/[*_~`#>]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
     };
 
     return (
         <div className="w-full flex flex-col gap-4 items-center text-foreground ">
-            <div className="pb-2 w-full flex flex-col border-b border-[#E8E8E8]">
-                <p className="text-xl font-black text-primary capitalize ">
+            <div className="pb-3 w-full flex flex-col items-center text-center gap-1 border-b border-[#E8E8E8]">
+                <p className="text-xl font-black text-[#37137F] capitalize">
                     {event?.name}
                 </p>
-                <div className=" w-full flex justify-between flex-wrap pr-10 items-center ">
-                    <p className="text-xs font-bold">
-                        {dateFormat(event?.endTime)}
+                <p className="text-xs font-bold text-[#1E1E1E]">
+                    {dateFormat(event?.endTime)} &middot;{" "}
+                    <span className="uppercase">{timeFormat(event?.endTime)}</span>
+                </p>
+                {event?.address && (
+                    <p className="text-xs font-semibold text-[#1E1E1E]">
+                        {event?.address}
                     </p>
-                    <p className="text-xs font-bold">
-                        {timeFormat(event?.endTime)}
-                    </p>
-                </div>
-                <p className="text-xs font-semibold">{event?.address}</p>
+                )}
             </div>
 
             <div className="w-full flex flex-col max-h-[55vh] gap-4 overflow-y-auto">
@@ -96,123 +105,186 @@ export default function TicketSelectionTab({
                     const now = new Date();
                     const salesStarted = now >= new Date(item?.salesStartDate);
                     const salesOngoing = now < new Date(item?.salesEndDate);
+                    const eventEnded =
+                        Boolean(event?.eventEndDate) &&
+                        now > new Date(event?.eventEndDate);
                     const isSoldOut = item?.spotsLeft === 0;
                     const isUnavailable =
-                        !salesStarted || !salesOngoing || isSoldOut;
+                        !salesStarted ||
+                        eventEnded ||
+                        !salesOngoing ||
+                        isSoldOut;
                     const hasNoLimit =
                         item?.signUpLimit === 0 || !item?.signUpLimit;
 
+                    const hasDetails = !isContentEmpty(item?.ticketDetails);
+                    const plainDetails = toPlainText(item?.ticketDetails);
+                    const PREVIEW_LIMIT = 105;
+                    const isLongDetails = plainDetails.length > PREVIEW_LIMIT;
+                    const isExpanded = Boolean(expandedTickets[item._id]);
+
                     return (
                         <div
-                            key={index}
-                            className="w-full border rounded-xl flex items-center justify-between gap-4 p-3"
+                            key={item._id ?? index}
+                            className="w-full border border-[#E8E4F3] rounded-2xl flex flex-col p-4 bg-white shadow-[0_1px_6px_rgba(0,0,0,0.03)]"
                         >
-                            <div className=" w-full flex flex-col">
-                                <p className="text-xs font-semibold text-primary capitalize ">
-                                    {item?.ticketType}
-                                </p>
-                                <div className=" w-full flex justify-between items-center ">
-                                    <p className="font-bold text-2xl text-primary">
-                                        {formatNumber(
-                                            item?.ticketPrice / 100,
-                                            event?.currency as any,
-                                        )}
+                            <div className="w-full flex items-center justify-between gap-3">
+                                <div className="flex flex-col gap-0.5 min-w-0">
+                                    <p className="text-sm font-semibold text-[#37137F] capitalize">
+                                        {item?.ticketType}
                                     </p>
+                                    <div className="flex items-baseline flex-wrap gap-1.5">
+                                        <p className="font-black text-xl text-[#37137F]">
+                                            {formatNumber(
+                                                item?.ticketPrice / 100,
+                                                event?.currency as any,
+                                            )}
+                                        </p>
+                                        <p className="text-xs font-medium text-[#37137F]">
+                                            ({item?.spotsLeft ?? 0} Tickets Available)
+                                        </p>
+                                    </div>
+                                    <p className="text-xs font-medium text-[#37137F] mt-0.5">
+                                        {"Sale Ends On " +
+                                            dateFormat(item?.salesEndDate)}
+                                    </p>
+                                </div>
 
-                                    {isUnavailable ? (
-                                        <div className="w-29 text-primary px-2 flex justify-between items-center rounded-lg">
-                                            <p className="text-[10px] font-semibold text-center">
-                                                {!salesStarted
-                                                    ? `Sales Starts on ${dateFormat(item?.salesStartDate) + " " + timeFormat(item?.salesEndDate)}`
-                                                    : now >
-                                                        new Date(
-                                                            event?.eventEndDate,
-                                                        )
-                                                        ? "Event Ended"
-                                                        : !salesOngoing
-                                                            ? "Sales Ended"
-                                                            : "Ticket Sold Out"}
+                                {isUnavailable ? (
+                                    !salesStarted ? (
+                                        <div className="shrink-0 bg-[#37137F1A] text-[#37137F] px-3 py-2 rounded-xl text-center max-w-[130px]">
+                                            <p className="text-[11px] font-bold leading-tight">
+                                                Sales Starts{" "}
+                                                {dateFormat(
+                                                    item?.salesStartDate,
+                                                )}
                                             </p>
                                         </div>
-                                    ) : hasNoLimit ? (
-                                        <div className="w-fit gap-4 text-primary px-2 flex justify-between items-center rounded-lg">
-                                            <button
-                                                role="button"
-                                                onClick={() =>
-                                                    updateTicket(
-                                                        item._id,
-                                                        "remove",
-                                                    )
-                                                }
-                                            >
-                                                <FaMinus size="16px" />
-                                            </button>
-                                            <input
-                                                value={count}
-                                                readOnly
-                                                placeholder="0"
-                                                className="focus:border-0 bg-foreground w-10 h-10 rounded-md text-white outline-none font-bold text-lg text-center"
-                                            />
-                                            <button
-                                                role="button"
-                                                onClick={() =>
-                                                    updateTicket(
-                                                        item._id,
-                                                        "add",
-                                                    )
-                                                }
-                                            >
-                                                <FaPlus size="16px" />
-                                            </button>
+                                    ) : eventEnded || !salesOngoing ? (
+                                        <div className="shrink-0 bg-[#B00062] text-white px-5 py-2.5 rounded-xl flex items-center justify-center">
+                                            <p className="text-xs font-bold whitespace-nowrap">
+                                                {eventEnded
+                                                    ? "Event Ended"
+                                                    : "Sales Ended"}
+                                            </p>
                                         </div>
                                     ) : (
-                                        <div className="w-fit gap-2 text-primary px-2 flex justify-between items-center rounded-lg">
+                                        <div className="shrink-0 bg-[#37137F] text-white px-6 py-2.5 rounded-xl flex items-center justify-center">
+                                            <p className="text-xs font-bold whitespace-nowrap">
+                                                Sold Out
+                                            </p>
+                                        </div>
+                                    )
+                                ) : hasNoLimit ? (
+                                    <div className="w-fit shrink-0 gap-3 text-primary flex justify-between items-center rounded-lg">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                updateTicket(
+                                                    item._id,
+                                                    "remove",
+                                                )
+                                            }
+                                            className="cursor-pointer"
+                                        >
+                                            <FaMinus size="14px" />
+                                        </button>
+                                        <input
+                                            value={count}
+                                            readOnly
+                                            placeholder="0"
+                                            className="focus:border-0 bg-foreground w-9 h-9 rounded-md text-white outline-none font-bold text-base text-center"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                updateTicket(item._id, "add")
+                                            }
+                                            className="cursor-pointer"
+                                        >
+                                            <FaPlus size="14px" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="w-fit shrink-0 gap-2 text-primary flex justify-between items-center rounded-lg">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                updateTicket(
+                                                    item._id,
+                                                    "remove",
+                                                )
+                                            }
+                                            className="cursor-pointer"
+                                        >
+                                            <FaMinus size="14px" />
+                                        </button>
+                                        <input
+                                            value={count}
+                                            readOnly
+                                            placeholder="0"
+                                            className="focus:border-0 rounded-md bg-foreground w-8 h-8 text-white outline-none font-bold text-sm text-center"
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={
+                                                item?.spotsLeft !== null &&
+                                                item?.spotsLeft <= count
+                                            }
+                                            onClick={() =>
+                                                updateTicket(item._id, "add")
+                                            }
+                                            className="cursor-pointer disabled:opacity-40"
+                                        >
+                                            <FaPlus size="14px" />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {hasDetails && (
+                                <div className="w-full mt-2.5 pt-2 border-t border-[#F2EFF8]">
+                                    {isLongDetails && !isExpanded ? (
+                                        <p className="text-xs leading-relaxed text-[#111111]">
+                                            {plainDetails
+                                                .slice(0, PREVIEW_LIMIT)
+                                                .trimEnd()}
+                                            ...{" "}
                                             <button
-                                                role="button"
+                                                type="button"
                                                 onClick={() =>
-                                                    updateTicket(
+                                                    toggleTicketDetails(
                                                         item._id,
-                                                        "remove",
                                                     )
                                                 }
+                                                className="text-[#B00062] font-semibold hover:opacity-80 transition-opacity cursor-pointer inline"
                                             >
-                                                <FaMinus size="16px" />
+                                                View more
                                             </button>
-                                            <input
-                                                value={count}
-                                                readOnly
-                                                placeholder="0"
-                                                className="focus:border-0 rounded-md bg-foreground w-7.5 h-7.75 text-white outline-none text-center"
+                                        </p>
+                                    ) : (
+                                        <div className="flex flex-col gap-1">
+                                            <MarkdownPreview
+                                                content={item?.ticketDetails}
+                                                className="text-xs leading-relaxed text-[#111111]"
                                             />
-                                            <button
-                                                role="button"
-                                                disabled={
-                                                    item?.spotsLeft !== null &&
-                                                    item?.spotsLeft <= count
-                                                }
-                                                onClick={() =>
-                                                    updateTicket(
-                                                        item._id,
-                                                        "add",
-                                                    )
-                                                }
-                                            >
-                                                <FaPlus size="16px" />
-                                            </button>
+                                            {isLongDetails && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleTicketDetails(
+                                                            item._id,
+                                                        )
+                                                    }
+                                                    className="self-start text-xs text-[#B00062] font-semibold hover:opacity-80 transition-opacity cursor-pointer"
+                                                >
+                                                    View less
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>
-                                <p className=" text-[10px] font-medium text-primary ">
-                                    ({item?.spotsLeft} Tickets Available:)
-                                </p>
-                                <p className="text-[10px] font-semibold mb-4 text-primary">
-                                    {"Sale Ends On " +
-                                        dateFormat(item?.salesEndDate) +
-                                        " " +
-                                        timeFormat(item?.salesEndDate)}
-                                </p>
-                                <MarkdownPreview content={item?.ticketDetails} collapsible={true} />
-                            </div>
+                            )}
                         </div>
                     );
                 })}
