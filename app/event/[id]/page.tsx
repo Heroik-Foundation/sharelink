@@ -64,12 +64,18 @@ function SharePage() {
 
     const recipientCharities = event?.fundRaiser?.recipientCharities ?? [];
 
+    const charityNames = Array.isArray(recipientCharities)
+        ? recipientCharities
+              .map((c) => (typeof c === "string" ? c : (c?.name ?? "")))
+              .filter(Boolean)
+        : [];
+
     const charityPartnerName =
-        Array.isArray(recipientCharities) && recipientCharities.length > 0
-            ? typeof recipientCharities[0] === "string"
-                ? recipientCharities[0]
-                : (recipientCharities[0]?.name ?? "")
-            : "";
+        charityNames.length === 0
+            ? ""
+            : charityNames.length === 1
+              ? charityNames[0]
+              : `${charityNames.slice(0, -1).join(", ")} and ${charityNames[charityNames.length - 1]}`;
 
     const handleShowType = (type: string) => {
         setShowType(type);
