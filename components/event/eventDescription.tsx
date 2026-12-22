@@ -437,7 +437,7 @@ export function MarkdownPreview({
             return (
                 <div
                     className={cn(
-                        "space-y-2 text-sm leading-relaxed text-inherit break-words",
+                        "space-y-2 text-sm leading-relaxed text-inherit wrap-break-word",
                         "[&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-primary [&_h1]:mt-3 [&_h1]:mb-1",
                         "[&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-primary [&_h2]:mt-2 [&_h2]:mb-1",
                         "[&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-primary [&_h3]:mt-2 [&_h3]:mb-1",
@@ -552,7 +552,7 @@ export function MarkdownPreview({
                 {isLimited && showFade && (
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--background,#ffffff)] via-[var(--background,#ffffff)]/80 to-transparent"
+                        className="pointer-events-none absolute bottom-0 left-0 right-0 h-16 bg-linear-to-t from-(--background,#ffffff) via-(--background,#ffffff)/80 to-transparent"
                     />
                 )}
             </div>
