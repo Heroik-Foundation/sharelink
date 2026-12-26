@@ -15,6 +15,7 @@ import FoodMenuTab, {
 import ProductSelectionTab, {
     type ProductPayload,
 } from "./event/ProductSelectionTab";
+import HybridTypeTab from "./event/HybridTypeTab";
 import StripePaymentTab from "./event/StripePaymentTab";
 import { AppDownloadTab, SuccessTab } from "./event/SuccessTab";
 
@@ -38,10 +39,14 @@ const BASE_HIROEK_FEE = 1;
 export default function EventTicketForm({
     event,
     convert,
+    isInvitation = false,
+    guestInvitationToken,
 }: {
     setOpen?: any;
     event: IEvent;
     convert: any;
+    isInvitation?: boolean;
+    guestInvitationToken?: string;
 }) {
     const {
         formikSignup,
@@ -80,6 +85,11 @@ export default function EventTicketForm({
     const [totalProductPrices, setTotalProductPrices] = useState(0);
     const [donation, setDonation] = useState(0);
     const [serviceFees, setServiceFees] = useState(0);
+    const [ticketEventType, setTicketEventType] = useState<
+        "in-person" | "online"
+    >("in-person");
+    const [hasSelectedHybridType, setHasSelectedHybridType] = useState(false);
+    const isHybrid = event?.eventType?.toLowerCase() === "hybrid";
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL as string;
 
     const userId =
@@ -118,6 +128,11 @@ export default function EventTicketForm({
 
     const updateTicket = (ticketTypeId: string, action: "add" | "remove") => {
         if (action === "add") {
+            if (isInvitation && totalTickets >= 1) {
+                toast.danger("You can only select 1 ticket for this invitation.");
+                return;
+            }
+
             const targetTicket = event?.ticketing?.find(
                 (t) => t._id === ticketTypeId,
             );
@@ -267,6 +282,10 @@ export default function EventTicketForm({
         const payloadData: Parameters<typeof payForTicket.mutate>[0] = {
             eventId: event?._id,
             donationAmount: Math.round(donation * 100),
+            ...(isHybrid ? { ticketEventType } : {}),
+            ...(isInvitation && guestInvitationToken
+                ? { guestInvitationToken }
+                : {}),
             ...(payload.length > 0 ? { ticketTypes: payload } : {}),
             ...(discountCode?.data?.data?.code
                 ? { discountCode: discountCode.data.data.code }
@@ -299,13 +318,21 @@ export default function EventTicketForm({
         userDataMutation?.mutate(userId);
     }, [userId]);
 
-    // Skip to ticket selection if already logged in
+    // Skip to hybrid selection or ticket selection if already logged in
     useEffect(() => {
-        if (user?.fullname) setTab(2);
-    }, []);
+        if (isHybrid && !hasSelectedHybridType && tab === 2) {
+            setTab(11);
+        } else if (user?.fullname && tab === 0) {
+            setTab(isHybrid && !hasSelectedHybridType ? 11 : 2);
+        }
+    }, [isHybrid, hasSelectedHybridType]);
 
     // Recalculate ticket subtotal whenever payload or event changes
     useEffect(() => {
+        if (isInvitation) {
+            setTotalPrices(0);
+            return;
+        }
         const total = payload.reduce((sum, selected) => {
             const ticket = event?.ticketing?.find(
                 (t) => t._id === selected.ticketTypeId,
@@ -463,10 +490,22 @@ export default function EventTicketForm({
                 </div>
             )}
 
+            {tab === 11 && (
+                <HybridTypeTab
+                    selectedType={ticketEventType}
+                    onSelect={setTicketEventType}
+                    onContinue={() => {
+                        setHasSelectedHybridType(true);
+                        setTab(2);
+                    }}
+                />
+            )}
+
             {tab === 2 && (
                 <TicketSelectionTab
                     {...sharedPaymentProps}
                     {...sharedPricingProps}
+                    isInvitation={isInvitation}
                     handleDiscount={handleDiscount}
                     user={user}
                     discountData={discountCode.data}

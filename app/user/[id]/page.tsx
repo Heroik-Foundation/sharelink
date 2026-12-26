@@ -54,9 +54,7 @@ export default function UserId() {
         setShowModal,
     } = useEventDataByDate();
 
-    const [activeTab, setActiveTab] = useState<"follow" | "about" | "search">(
-        "follow",
-    );
+    const [activeTab, setActiveTab] = useState<"about" | "search" | null>(null);
     const [showBio, setShowBio] = useState(false);
     const [showCalendar, setShowCalendar] = useState(false);
     const [showImg, setShowImg] = useState(false);
@@ -125,21 +123,8 @@ export default function UserId() {
                             <MdVerified className="w-5 h-5 text-[#F5B400] shrink-0" />
                         </div>
 
-                        {/* 3-TAB BAR */}
-                        <div className="w-full flex items-center justify-between px-2 border-b border-transparent">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setActiveTab("follow");
-                                    setShowCalendar(false);
-                                }}
-                                className={`text-sm font-bold pb-1 cursor-pointer transition-colors ${activeTab === "follow"
-                                    ? "text-[#37137F] border-b-2 border-[#37137F]"
-                                    : "text-[#1E1E1E]"
-                                    }`}
-                            >
-                                Follow
-                            </button>
+                        {/* 2-TAB BAR */}
+                        <div className="w-full flex items-center justify-center gap-12 px-2 border-b border-transparent">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -336,10 +321,9 @@ export default function UserId() {
                         </div>
                         <div className="text-sm font-semibold leading-relaxed text-[#37137F]">
                             {/* <ReactMarkdown>{data?.bio ?? ""}</ReactMarkdown> */}
-
                             <EventDescription
                                 content={data?.bio ?? ""}
-                                className="text-[13px] font-medium text-[#37137F] leading-relaxed"
+                                className="text-[13px] font-medium text-[#37137F] text-left leading-relaxed"
                             />
                         </div>
                     </div>

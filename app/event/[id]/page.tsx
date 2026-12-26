@@ -23,6 +23,9 @@ import { textLimit } from "@/utils/textlimit";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { LabelText } from "@/components/shared";
 import { HiChatBubbleBottomCenterText } from "react-icons/hi2";
+import { IoHeart, IoHeartOutline, IoShareSocialOutline } from "react-icons/io5";
+import { useMutation } from "@tanstack/react-query";
+import httpService from "@/utils/httpService";
 import { useRouter } from "next/navigation";
 import useChat from "@/hooks/useChat";
 import useAuth from "@/hooks/useAuth";
@@ -48,6 +51,70 @@ function SharePage() {
     const [selectedHeadliner, setSelectedHeadliner] =
         useState<IEventLineup | null>(null);
     const [openHeadliner, setOpenHeadliner] = useState(false);
+    const [showEndedModal, setShowEndedModal] = useState(false);
+    const [showLoginModal, setShowLoginModal] = useState(false);
+    const [isLiked, setIsLiked] = useState(false);
+
+    useEffect(() => {
+        if (event) {
+            setIsLiked(Boolean(event.isFavorite ?? event.isFavorited));
+        }
+    }, [event]);
+
+    const favoriteMutation = useMutation({
+        mutationFn: (id: string) => httpService.post(`/events/favorite/${id}`),
+        onSuccess: () => {
+            setIsLiked(true);
+            toast.success("Added to favorites");
+        },
+        onError: (error: any) => {
+            toast.danger(
+                error?.response?.data?.error?.details?.message ||
+                "Please log in to favorite this event",
+            );
+        },
+    });
+
+    const unfavoriteMutation = useMutation({
+        mutationFn: (id: string) =>
+            httpService.delete(`/events/unfavorite/${id}`),
+        onSuccess: () => {
+            setIsLiked(false);
+            toast.success("Removed from favorites");
+        },
+        onError: (error: any) => {
+            toast.danger(
+                error?.response?.data?.error?.details?.message ||
+                "Please log in to unfavorite this event",
+            );
+        },
+    });
+
+    const handleToggleFavorite = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!event?._id) return;
+        const token =
+            typeof window !== "undefined"
+                ? sessionStorage.getItem("access_token")
+                : null;
+        if (!token) {
+            toast.danger("Please log in first to favorite this event");
+            setShowLoginModal(true);
+            return;
+        }
+        if (isLiked) {
+            unfavoriteMutation.mutate(event._id);
+        } else {
+            favoriteMutation.mutate(event._id);
+        }
+    };
+
+    useEffect(() => {
+        const endDateStr = event?.eventEndDate ?? event?.endTime;
+        if (endDateStr && new Date() > new Date(endDateStr)) {
+            setShowEndedModal(true);
+        }
+    }, [event?.eventEndDate, event?.endTime]);
 
     const totalTickets = event?.ticketing?.reduce(
         (sum: number, t: any) => sum + (t.spotsLeft ?? 0),
@@ -66,16 +133,16 @@ function SharePage() {
 
     const charityNames = Array.isArray(recipientCharities)
         ? recipientCharities
-              .map((c) => (typeof c === "string" ? c : (c?.name ?? "")))
-              .filter(Boolean)
+            .map((c) => (typeof c === "string" ? c : (c?.name ?? "")))
+            .filter(Boolean)
         : [];
 
     const charityPartnerName =
         charityNames.length === 0
             ? ""
             : charityNames.length === 1
-              ? charityNames[0]
-              : `${charityNames.slice(0, -1).join(", ")} and ${charityNames[charityNames.length - 1]}`;
+                ? charityNames[0]
+                : `${charityNames.slice(0, -1).join(", ")} and ${charityNames[charityNames.length - 1]}`;
 
     const handleShowType = (type: string) => {
         setShowType(type);
@@ -85,21 +152,14 @@ function SharePage() {
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
         const url = typeof window !== "undefined" ? window.location.href : "";
+        if (!url) return;
         try {
-            if (typeof navigator !== "undefined" && navigator.share) {
-                await navigator.share({
-                    title: event?.name ?? "Event",
-                    url,
-                });
-            } else if (
-                typeof navigator !== "undefined" &&
-                navigator.clipboard
-            ) {
+            if (typeof navigator !== "undefined" && navigator.clipboard) {
                 await navigator.clipboard.writeText(url);
                 toast.success("Event link copied!");
             }
         } catch {
-            // User cancelled share sheet
+            toast.danger("Failed to copy link");
         }
     };
 
@@ -108,7 +168,19 @@ function SharePage() {
         setOpenHeadliner(true);
     };
 
-    const { formik, tab: tabIndex, setTab, isLoading: loading } = useAuth();
+    const {
+        formik,
+        tab: tabIndex,
+        setTab,
+        isLoading: loading,
+        loginMutation,
+    } = useAuth();
+
+    useEffect(() => {
+        if (loginMutation?.isSuccess && showLoginModal) {
+            setShowLoginModal(false);
+        }
+    }, [loginMutation?.isSuccess, showLoginModal]);
 
     useEffect(() => {
         if (tabIndex === 5) {
@@ -148,6 +220,38 @@ function SharePage() {
                                     }}
                                 />
                             )}
+
+                            {/* Top-Right Share & Heart Icons */}
+                            <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    aria-label="Copy event link"
+                                    onClick={handleShare}
+                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center text-[#37137F] hover:bg-white transition-colors cursor-pointer"
+                                >
+                                    <IoShareSocialOutline className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label={
+                                        isLiked
+                                            ? "Remove from favorites"
+                                            : "Add to favorites"
+                                    }
+                                    disabled={
+                                        favoriteMutation.isPending ||
+                                        unfavoriteMutation.isPending
+                                    }
+                                    onClick={handleToggleFavorite}
+                                    className="w-8 h-8 rounded-lg bg-white/95 shadow-sm flex items-center justify-center hover:bg-white transition-colors cursor-pointer disabled:opacity-60"
+                                >
+                                    {isLiked ? (
+                                        <IoHeart className="w-4 h-4 text-[#E53935]" />
+                                    ) : (
+                                        <IoHeartOutline className="w-4 h-4 text-[#37137F]" />
+                                    )}
+                                </button>
+                            </div>
                         </div>
 
                         {/* Event Host Pill Card */}
@@ -279,6 +383,68 @@ function SharePage() {
                     setShowHost={() => setShowHost(true)}
                 />
             </div>
+
+            {/* Login Modal for Favorite */}
+            <ModalLayout
+                placement="center"
+                width="max-w-[400px] w-full"
+                rounded="24px"
+                open={showLoginModal}
+                setOpen={setShowLoginModal}
+            >
+                <div className="flex flex-col gap-2">
+                    <p className="text-center text-sm font-bold text-[#37137F]">
+                        Please log in first to like this event
+                    </p>
+                    <LoginTab
+                        formik={formik}
+                        isLoading={loading}
+                        setTab={setTab}
+                    />
+                </div>
+            </ModalLayout>
+
+            {/* Event Ended Review Popup */}
+            <ModalLayout
+                placement="center"
+                width="max-w-[380px] w-full"
+                rounded="24px"
+                open={showEndedModal}
+                setOpen={setShowEndedModal}
+            >
+                <div className="w-full flex flex-col gap-4 py-3 px-1 text-[#37137F]">
+                    <h3 className="text-base font-extrabold leading-snug">
+                        The {event?.name} Event has ended!
+                    </h3>
+
+                    <p className="text-sm font-medium leading-relaxed text-[#37137F]">
+                        Hope you had a great time.
+                        <br />
+                        Looking forward to seeing you again soon!
+                    </p>
+
+                    <div className="text-sm text-[#37137F]">
+                        <p className="font-bold">Best Regards</p>
+                        <p className="font-extrabold uppercase">
+                            {hostName}
+                        </p>
+                    </div>
+
+                    <div className="w-full pt-1">
+                        <CustomButton
+                            type="button"
+                            rounded="12px"
+                            height="46px"
+                            onClick={() => {
+                                setShowEndedModal(false);
+                                router.push(`/review/${event?._id}`);
+                            }}
+                        >
+                            Please share your experience with us
+                        </CustomButton>
+                    </div>
+                </div>
+            </ModalLayout>
 
             {/* Headliner Popup Modal */}
             <HeadlinerModal

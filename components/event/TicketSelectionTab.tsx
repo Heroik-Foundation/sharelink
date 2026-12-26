@@ -24,6 +24,7 @@ export default function TicketSelectionTab({
     isLoading,
     donation,
     setDonation,
+    isInvitation = false,
 }: {
     event: IEvent;
     user: IUserDetail;
@@ -40,6 +41,7 @@ export default function TicketSelectionTab({
     discountData: any;
     donation: number;
     setDonation: (by: number) => void;
+    isInvitation?: boolean;
 }) {
 
     const [code, setCode] = useState("");
@@ -111,10 +113,12 @@ export default function TicketSelectionTab({
                                     </p>
                                     <div className="flex items-baseline flex-wrap gap-1.5">
                                         <p className="font-black text-xl text-[#37137F]">
-                                            {formatNumber(
-                                                item?.ticketPrice / 100,
-                                                event?.currency as any,
-                                            )}
+                                            {isInvitation || item?.ticketPrice === 0
+                                                ? "Free"
+                                                : formatNumber(
+                                                      item?.ticketPrice / 100,
+                                                      event?.currency as any,
+                                                  )}
                                         </p>
                                         <p className="text-xs font-medium text-[#37137F]">
                                             ({item?.spotsLeft ?? 0} Tickets Available)
@@ -173,10 +177,18 @@ export default function TicketSelectionTab({
                                         />
                                         <button
                                             type="button"
+                                            disabled={
+                                                isInvitation &&
+                                                payload.reduce(
+                                                    (sum, p) =>
+                                                        sum + p.numberOfTickets,
+                                                    0,
+                                                ) >= 1
+                                            }
                                             onClick={() =>
                                                 updateTicket(item._id, "add")
                                             }
-                                            className="cursor-pointer"
+                                            className="cursor-pointer disabled:opacity-40"
                                         >
                                             <FaPlus size="14px" />
                                         </button>
@@ -204,8 +216,15 @@ export default function TicketSelectionTab({
                                         <button
                                             type="button"
                                             disabled={
-                                                item?.spotsLeft !== null &&
-                                                item?.spotsLeft <= count
+                                                (isInvitation &&
+                                                    payload.reduce(
+                                                        (sum, p) =>
+                                                            sum +
+                                                            p.numberOfTickets,
+                                                        0,
+                                                    ) >= 1) ||
+                                                (item?.spotsLeft !== null &&
+                                                    item?.spotsLeft <= count)
                                             }
                                             onClick={() =>
                                                 updateTicket(item._id, "add")
