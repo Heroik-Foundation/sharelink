@@ -12,10 +12,16 @@ const useGetEventData = () => {
   const { updateEvent } = useEventDetail((state) => state);
   const { id } = useParams();
 
+  const userId =
+    typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
+
   const query = useQuery<IEvent>({
-    queryKey: ["event", id],
+    queryKey: ["event", id, userId],
     queryFn: async () => {
-      const res = await httpService.get(`/events/${id}`);
+      const url = userId
+        ? `/events/${id}?currentUser=${encodeURIComponent(userId)}`
+        : `/events/${id}`;
+      const res = await httpService.get(url);
       return res.data.event;
     },
     enabled: !!id,

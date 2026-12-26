@@ -44,6 +44,9 @@ export interface IFoodMenu {
 export interface IEvent {
     fundRaiser: IFundRaiser;
     currency: string;
+    isFavorite?: boolean;
+    isFavorited?: boolean;
+    eventType?: "hybrid" | "in-person" | "online" | string;
     lineup?: IEventLineup[];
     lineups?: IEventLineup[];
     headliners?: IEventLineup[];

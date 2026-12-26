@@ -132,6 +132,7 @@ const useAuth = (community?: ICommunity, loginRedirectTab = 5) => {
             }[];
             discountCode?: string;
             ticketEventType?: "in-person" | "online";
+            guestInvitationToken?: string;
             donationAmount?: number;
             products?: {
                 productId: string;
