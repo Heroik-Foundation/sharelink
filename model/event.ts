@@ -47,6 +47,7 @@ export interface IEvent {
     isFavorite?: boolean;
     isFavorited?: boolean;
     eventType?: "hybrid" | "in-person" | "online" | string;
+    eventStatus?: "waitlist" | "upcoming" | "ongoing" | "past" | "canceled" | string;
     lineup?: IEventLineup[];
     lineups?: IEventLineup[];
     headliners?: IEventLineup[];

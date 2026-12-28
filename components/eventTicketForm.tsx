@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "@heroui/react";
+import httpService from "@/utils/httpService";
 import type { IEvent } from "../model/event";
 import useAuth from "../hooks/useAuth";
 import { ForgotPasswordTab, LoginTab, SignupTab, VerifyOtpTab } from "./forms";
@@ -16,6 +18,7 @@ import ProductSelectionTab, {
     type ProductPayload,
 } from "./event/ProductSelectionTab";
 import HybridTypeTab from "./event/HybridTypeTab";
+import CheckoutDetailsTab from "./event/CheckoutDetailsTab";
 import StripePaymentTab from "./event/StripePaymentTab";
 import { AppDownloadTab, SuccessTab } from "./event/SuccessTab";
 
@@ -89,7 +92,30 @@ export default function EventTicketForm({
         "in-person" | "online"
     >("in-person");
     const [hasSelectedHybridType, setHasSelectedHybridType] = useState(false);
+    const [checkoutUser, setCheckoutUser] = useState<{
+        fullname: string;
+        email: string;
+        phone: string;
+    } | null>(null);
     const isHybrid = event?.eventType?.toLowerCase() === "hybrid";
+    const isWaitlist = event?.eventStatus?.toLowerCase() === "waitlist";
+    const activeUser = user?.email ? user : (checkoutUser as any);
+
+    const waitlistMutation = useMutation({
+        mutationFn: (data: any) =>
+            httpService.post(`/events/gift-ticket/${event?._id}`, data),
+        onSuccess: () => {
+            toast.success("Successfully joined waitlist!");
+            setTab(4);
+        },
+        onError: (error: any) => {
+            toast.danger(
+                error?.response?.data?.error?.details?.message ||
+                    error?.response?.data?.message ||
+                    "Failed to submit waitlist request",
+            );
+        },
+    });
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL as string;
 
     const userId =
@@ -256,10 +282,10 @@ export default function EventTicketForm({
         });
     };
 
-    const goToPreviewOrLogin = () => setTab(user?.email ? 5 : 3);
+    const goToPreviewOrLogin = () => setTab(activeUser?.email ? 5 : 3);
 
     const handleAfterTicketSelection = () => {
-        if (!user?.email) {
+        if (!activeUser?.email) {
             setTab(3);
             return;
         }
@@ -308,6 +334,11 @@ export default function EventTicketForm({
                 }
                 : {}),
         };
+
+        if (isWaitlist) {
+            waitlistMutation.mutate(payloadData);
+            return;
+        }
 
         payForTicket.mutate(payloadData);
     };
@@ -449,10 +480,23 @@ export default function EventTicketForm({
             )}
 
             {tab === 3 && (
-                <LoginTab
-                    formik={formik}
-                    isLoading={isLoading}
-                    setTab={setTab}
+                <CheckoutDetailsTab
+                    eventId={event?._id ?? ""}
+                    onBack={() => setTab(2)}
+                    onSuccess={(details) => {
+                        setCheckoutUser({
+                            fullname: details.fullname,
+                            email: details.email,
+                            phone: details.phone,
+                        });
+                        if (hasFoodMenu) {
+                            setTab(8);
+                        } else if (hasProducts) {
+                            setTab(9);
+                        } else {
+                            setTab(5);
+                        }
+                    }}
                 />
             )}
 
@@ -507,7 +551,7 @@ export default function EventTicketForm({
                     {...sharedPricingProps}
                     isInvitation={isInvitation}
                     handleDiscount={handleDiscount}
-                    user={user}
+                    user={activeUser}
                     discountData={discountCode.data}
                     isLoading={discountCode.isPending}
                     getTicketCount={getTicketCount}
@@ -551,13 +595,13 @@ export default function EventTicketForm({
                     totalProducts={totalProducts}
                     hasProducts={hasProducts}
                     discountData={discountCode.data}
-                    user={user}
+                    user={activeUser}
                     totalTickets={totalTickets}
                     handleSubmit={handleSubmit}
                     onBack={() =>
                         setTab(hasProducts ? 9 : hasFoodMenu ? 8 : 2)
                     }
-                    isLoading={isLoading}
+                    isLoading={isLoading || waitlistMutation.isPending}
                     donation={donation}
                     setDonation={setDonation}
                 />
