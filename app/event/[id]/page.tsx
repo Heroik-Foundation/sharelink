@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useGetEventData from "../../../hooks/useGetEventData";
 
 import LoadingAnimation from "../../../components/loadingAnimation";
@@ -25,7 +25,8 @@ import { LabelText } from "@/components/shared";
 import { HiChatBubbleBottomCenterText } from "react-icons/hi2";
 import { IoHeart, IoHeartOutline, IoShareSocialOutline } from "react-icons/io5";
 import { useMutation } from "@tanstack/react-query";
-import httpService from "@/utils/httpService";
+import httpService, { unsecureHttpService } from "@/utils/httpService";
+import { getEncryptedVisitorId } from "@/utils/visitorId";
 import { useRouter } from "next/navigation";
 import useChat from "@/hooks/useChat";
 import useAuth from "@/hooks/useAuth";
@@ -54,6 +55,24 @@ function SharePage() {
     const [showEndedModal, setShowEndedModal] = useState(false);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
+    const viewRecordedRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!event?._id || viewRecordedRef.current === event._id) return;
+        viewRecordedRef.current = event._id;
+
+        getEncryptedVisitorId()
+            .then((visitorId) => {
+                if (!visitorId) return;
+                return unsecureHttpService.post(`/events/record-event-view`, {
+                    eventId: event._id,
+                    visitorId,
+                });
+            })
+            .catch(() => {
+                // Ignore analytics errors
+            });
+    }, [event?._id]);
 
     useEffect(() => {
         if (event) {
@@ -157,6 +176,17 @@ function SharePage() {
             if (typeof navigator !== "undefined" && navigator.clipboard) {
                 await navigator.clipboard.writeText(url);
                 toast.success("Event link copied!");
+            }
+            if (event?._id) {
+                const visitorId = await getEncryptedVisitorId();
+                if (visitorId) {
+                    unsecureHttpService
+                        .post(`/events/record-event-sharing`, {
+                            eventId: event._id,
+                            visitorId,
+                        })
+                        .catch(() => {});
+                }
             }
         } catch {
             toast.danger("Failed to copy link");

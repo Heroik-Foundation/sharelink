@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import type { Stripe } from "@stripe/stripe-js";
 import {
+    CardCvcElement,
+    CardExpiryElement,
+    CardNumberElement,
     Elements,
-    PaymentElement,
     useElements,
     useStripe,
 } from "@stripe/react-stripe-js";
@@ -15,13 +17,29 @@ import { formatNumber } from "@/utils/numberFormat";
 import { getStripe } from "@/utils/stripe";
 
 interface StripeCheckoutInnerProps {
+    clientSecret: string;
     amount?: number;
     currency?: string;
     onSuccess: () => void;
     onBack: () => void;
 }
 
+const ELEMENT_STYLE = {
+    base: {
+        fontSize: "15px",
+        color: "#1E1E1E",
+        fontFamily: "Poppins, sans-serif",
+        "::placeholder": {
+            color: "#8E8E93",
+        },
+    },
+    invalid: {
+        color: "#E53935",
+    },
+};
+
 function StripeCheckoutInner({
+    clientSecret,
     amount,
     currency,
     onSuccess,
@@ -30,27 +48,30 @@ function StripeCheckoutInner({
     const stripe = useStripe();
     const elements = useElements();
     const [isProcessing, setIsProcessing] = useState(false);
+    const [readyCount, setReadyCount] = useState(0);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const isElementReady = readyCount >= 3;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         if (!stripe || !elements) return;
 
+        const cardNumber = elements.getElement(CardNumberElement);
+        if (!cardNumber) return;
+
         setIsProcessing(true);
         setErrorMessage(null);
 
         try {
-            const { error, paymentIntent } = await stripe.confirmPayment({
-                elements,
-                confirmParams: {
-                    return_url:
-                        typeof window !== "undefined"
-                            ? window.location.href
-                            : "",
+            const { error, paymentIntent } = await stripe.confirmCardPayment(
+                clientSecret,
+                {
+                    payment_method: {
+                        card: cardNumber,
+                    },
                 },
-                redirect: "if_required",
-            });
+            );
 
             if (error) {
                 const msg = error.message || "Payment failed. Please try again.";
@@ -83,9 +104,9 @@ function StripeCheckoutInner({
     return (
         <form
             onSubmit={handleSubmit}
-            className="w-full flex flex-col gap-5 text-[#37137F] pt-1 pb-2"
+            className="w-full flex flex-col gap-4 text-[#37137F] pt-1 pb-2"
         >
-            <div className="w-full relative flex items-center justify-center min-h-[36px] border-b border-[#E8E8E8] pb-3">
+            <div className="w-full relative flex items-center justify-center min-h-9 border-b border-[#E8E8E8] pb-3 shrink-0">
                 <button
                     type="button"
                     aria-label="Go back"
@@ -95,26 +116,75 @@ function StripeCheckoutInner({
                 >
                     <IoChevronBack size="20px" />
                 </button>
-                <p className="text-xl font-black text-[#37137F]">
+                <p className="text-lg sm:text-xl font-black text-[#37137F]">
                     Payment Information
                 </p>
             </div>
 
-            <div className="w-full max-h-[55vh] overflow-y-auto px-0.5">
-                <PaymentElement
-                    options={{
-                        layout: "tabs",
-                    }}
-                />
+            <div className="w-full flex flex-col gap-3 px-0.5 min-w-0">
+                {!isElementReady && (
+                    <div className="w-full py-10 flex items-center justify-center text-sm font-semibold text-[#37137F]">
+                        Loading payment form...
+                    </div>
+                )}
+
+                <div
+                    className={
+                        isElementReady
+                            ? "w-full flex flex-col gap-3.5"
+                            : "fixed -left-2499.75 opacity-0 pointer-events-none"
+                    }
+                >
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-bold text-[#37137F]">
+                            Card number
+                        </label>
+                        <div className="w-full rounded-xl border border-[#E5E0F0] bg-white px-3.5 py-3 focus-within:border-[#37137F] focus-within:ring-1 focus-within:ring-[#37137F] transition-all">
+                            <CardNumberElement
+                                onReady={() => setReadyCount((c) => c + 1)}
+                                options={{
+                                    showIcon: true,
+                                    style: ELEMENT_STYLE,
+                                }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-bold text-[#37137F]">
+                                Expiration date
+                            </label>
+                            <div className="w-full rounded-xl border border-[#E5E0F0] bg-white px-3.5 py-3 focus-within:border-[#37137F] focus-within:ring-1 focus-within:ring-[#37137F] transition-all">
+                                <CardExpiryElement
+                                    onReady={() => setReadyCount((c) => c + 1)}
+                                    options={{ style: ELEMENT_STYLE }}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-bold text-[#37137F]">
+                                Security code
+                            </label>
+                            <div className="w-full rounded-xl border border-[#E5E0F0] bg-white px-3.5 py-3 focus-within:border-[#37137F] focus-within:ring-1 focus-within:ring-[#37137F] transition-all">
+                                <CardCvcElement
+                                    onReady={() => setReadyCount((c) => c + 1)}
+                                    options={{ style: ELEMENT_STYLE }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {errorMessage && (
+                    <p className="text-xs font-semibold text-red-600 text-center mt-2">
+                        {errorMessage}
+                    </p>
+                )}
             </div>
 
-            {errorMessage && (
-                <p className="text-xs font-semibold text-red-600 text-center">
-                    {errorMessage}
-                </p>
-            )}
-
-            <div className="w-full pt-2 border-t border-[#E8E8E8]">
+            <div className="w-full pt-2 border-t border-[#E8E8E8] shrink-0">
                 <CustomButton
                     type="submit"
                     loading={isProcessing}
@@ -220,10 +290,16 @@ export default function StripePaymentTab({
                         borderRadius: "12px",
                         fontFamily: "Poppins, sans-serif",
                     },
+                    rules: {
+                        ".Logo": {
+                            display: "none",
+                        },
+                    },
                 },
             }}
         >
             <StripeCheckoutInner
+                clientSecret={clientSecret}
                 amount={amount}
                 currency={currency}
                 onSuccess={onSuccess}
