@@ -42,7 +42,7 @@ const MONTHS = [
 export default function UserId() {
     const router = useRouter();
     const { data, isLoading } = useUserData();
-    const { data: activeMonths, setYear, year } = useUserYearlyEvent();
+    const { data: activeMonths, setYear, year } = useUserYearlyEvent(data?._id);
 
     const {
         data: dateEvent,
