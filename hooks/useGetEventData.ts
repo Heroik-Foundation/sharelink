@@ -4,23 +4,28 @@ import { useEffect } from "react";
 import type { IEvent } from "../model/event";
 import httpService from "../utils/httpService";
 import { useEventDetail } from "@/global/useEventDetails";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 
 const useGetEventData = () => {
   const { updateEvent } = useEventDetail((state) => state);
   const { id } = useParams();
+  const searchParams = useSearchParams();
+  const bySlug =
+    searchParams.get("bySlug") === "true" ||
+    (typeof id === "string" && !/^[a-f0-9]{24}$/i.test(id));
 
   const userId =
     typeof window !== "undefined" ? sessionStorage.getItem("userId") : null;
 
   const query = useQuery<IEvent>({
-    queryKey: ["event", id, userId],
+    queryKey: ["event", id, userId, bySlug],
     queryFn: async () => {
+      const basePath = bySlug ? `/events/by-slug/${id}` : `/events/${id}`;
       const url = userId
-        ? `/events/${id}?currentUser=${encodeURIComponent(userId)}`
-        : `/events/${id}`;
+        ? `${basePath}?currentUser=${encodeURIComponent(userId)}`
+        : basePath;
       const res = await httpService.get(url);
       return res.data.event;
     },

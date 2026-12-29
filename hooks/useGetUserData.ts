@@ -21,11 +21,18 @@ interface EventData {
  */
 export const useUserData = () => {
     const { id } = useParams();
+    const searchParams = useSearchParams();
+    const bySlug =
+        searchParams.get("bySlug") === "true" ||
+        (typeof id === "string" && !/^[a-f0-9]{24}$/i.test(id));
 
     const query = useQuery({
-        queryKey: ["userdata", id],
+        queryKey: ["userdata", id, bySlug],
         queryFn: async () => {
-            const res = await httpService.get(`/event-partners/${id}`);
+            const url = bySlug
+                ? `/event-partners/by-slug/${id}`
+                : `/event-partners/${id}`;
+            const res = await httpService.get(url);
             return res.data.eventPartner as IParnter;
         },
         enabled: !!id,
