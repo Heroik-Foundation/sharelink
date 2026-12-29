@@ -285,10 +285,6 @@ export default function EventTicketForm({
     const goToPreviewOrLogin = () => setTab(activeUser?.email ? 5 : 3);
 
     const handleAfterTicketSelection = () => {
-        if (!activeUser?.email) {
-            setTab(3);
-            return;
-        }
         if (hasFoodMenu) {
             setTab(8);
             return;
@@ -297,7 +293,7 @@ export default function EventTicketForm({
             setTab(9);
             return;
         }
-        setTab(5);
+        goToPreviewOrLogin();
     };
 
     const handleSubmit = () => {
@@ -482,20 +478,16 @@ export default function EventTicketForm({
             {tab === 3 && (
                 <CheckoutDetailsTab
                     eventId={event?._id ?? ""}
-                    onBack={() => setTab(2)}
+                    onBack={() =>
+                        setTab(hasProducts ? 9 : hasFoodMenu ? 8 : 2)
+                    }
                     onSuccess={(details) => {
                         setCheckoutUser({
                             fullname: details.fullname,
                             email: details.email,
                             phone: details.phone,
                         });
-                        if (hasFoodMenu) {
-                            setTab(8);
-                        } else if (hasProducts) {
-                            setTab(9);
-                        } else {
-                            setTab(5);
-                        }
+                        setTab(5);
                     }}
                 />
             )}
@@ -537,6 +529,7 @@ export default function EventTicketForm({
             {tab === 11 && (
                 <HybridTypeTab
                     selectedType={ticketEventType}
+                    address={event?.address}
                     onSelect={setTicketEventType}
                     onContinue={() => {
                         setHasSelectedHybridType(true);

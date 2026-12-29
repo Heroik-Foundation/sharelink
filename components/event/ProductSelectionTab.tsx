@@ -31,7 +31,7 @@ export default function ProductSelectionTab({
     return (
         <div className="w-full flex flex-col gap-5 text-[#37137F] pt-1 pb-2">
             {/* Header */}
-            <div className="w-full relative flex items-center justify-center min-h-[40px]">
+            <div className="w-full relative flex items-center justify-center min-h-10">
                 <button
                     type="button"
                     aria-label="Go back"
@@ -83,7 +83,7 @@ export default function ProductSelectionTab({
                                     >
                                         <FaMinus size={10} />
                                     </button>
-                                    <span className="min-w-[28px] h-7 px-2 rounded-md bg-[#F4F4F6] text-xs font-bold text-[#1E1E1E] flex items-center justify-center">
+                                    <span className="min-w-7 h-7 px-2 rounded-md bg-[#F4F4F6] text-xs font-bold text-[#1E1E1E] flex items-center justify-center">
                                         {count}
                                     </span>
                                     <button
