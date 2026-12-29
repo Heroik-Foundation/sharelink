@@ -48,28 +48,35 @@ export const useUserData = () => {
     return query;
 };
 
-export const useUserYearlyEvent = () => {
+export const useUserYearlyEvent = (partnerId?: string) => {
     const { id } = useParams();
+    const targetId = partnerId ?? (typeof id === "string" ? id : "");
 
     const currentYear = new Date().getFullYear();
     const [year, setYear] = useState(currentYear);
 
     const query = useQuery({
-        queryKey: ["yearly", id, year],
+        queryKey: ["yearly", targetId, year],
         queryFn: async () => {
             const res = await httpService.get(
-                `/event-partners/yearly-event-schedule/${id}/${year}`,
+                `/event-partners/yearly-event-schedule/${targetId}/${year}`,
             ); 
-            const keysArray = Object.keys(res.data.events);
+            const keysArray = Object.keys(res.data.events ?? {});
             return keysArray as string[];
         },
-        enabled: !!id,
+        enabled: !!targetId,
     });
 
     useEffect(() => {
         if (query.error) {
             const err: any = query.error;
-            toast.danger(err?.response?.data);
+            const msg =
+                typeof err?.response?.data === "string"
+                    ? err.response.data
+                    : err?.response?.data?.message ||
+                      err?.response?.data?.error?.details?.message ||
+                      "Failed to load yearly events";
+            toast.danger(msg);
         }
     }, [query.error]);
 
