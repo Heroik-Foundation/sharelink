@@ -6,8 +6,9 @@ import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { HiClock, HiMiniMapPin, HiTicket } from "react-icons/hi2";
-import { IoChevronBack, IoChevronForward } from "react-icons/io5";
+import { IoChevronBack, IoChevronForward, IoShareSocialOutline } from "react-icons/io5";
 import { MdVerified } from "react-icons/md";
+import { toast } from "@heroui/react";
 import ReactMarkdown from "react-markdown";
 
 import httpService from "@/utils/httpService";
@@ -87,6 +88,20 @@ export default function UserId() {
         setShowModal(true);
     };
 
+    const handleShare = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        const url = typeof window !== "undefined" ? window.location.href : "";
+        if (!url) return;
+        try {
+            if (typeof navigator !== "undefined" && navigator.clipboard) {
+                await navigator.clipboard.writeText(url);
+                toast.success("Link copied!");
+            }
+        } catch {
+            toast.danger("Failed to copy link");
+        }
+    };
+
     const currentYear = new Date().getFullYear();
     const minYear = currentYear - 2;
     const maxYear = currentYear + 2;
@@ -94,27 +109,38 @@ export default function UserId() {
     return (
         <LoadingAnimation loading={isLoading}>
             <div className="w-full min-h-screen bg-white flex text-[#37137F] flex-col items-center overflow-y-auto pb-10">
-                <div className="w-full max-w-120 flex flex-col">
-                    {/* TOP PURPLE HEADER */}
-                    <div className="w-full bg-[#37137F] pt-5 pb-14 px-5 flex flex-col items-center relative">
-                        <button
-                            type="button"
-                            aria-label="Go back"
-                            onClick={() => router.back()}
-                            className="self-start w-10 h-10 rounded-xl bg-white text-[#37137F] flex items-center justify-center shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
-                        >
-                            <IoChevronBack className="w-5 h-5" />
-                        </button>
-
-                        <div className="mt-2 mb-4 w-full flex items-center justify-center px-4">
-                            <span className="text-white text-4xl font-black tracking-tight text-center">
+                <div className="w-full max-w-120 flex flex-col px-4 pt-3">
+                    {/* HERO IMAGE WITH SHARE BUTTON ONLY */}
+                    <div
+                        onClick={() => setShowImg(true)}
+                        className="w-full h-57.5 relative rounded-2xl overflow-hidden bg-[#37137F]/10 cursor-pointer"
+                    >
+                        {data?.logo ? (
+                            <img
+                                src={data.logo}
+                                alt={data?.name ?? "Partner"}
+                                className="w-full h-full object-cover"
+                            />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-[#37137F] text-white text-3xl font-black">
                                 {data?.name}
-                            </span>
+                            </div>
+                        )}
+
+                        <div className="absolute top-3 right-3 z-10 flex items-center">
+                            <button
+                                type="button"
+                                aria-label="Copy link"
+                                onClick={handleShare}
+                                className="w-9 h-9 rounded-xl bg-white/95 shadow-sm flex items-center justify-center text-[#37137F] hover:bg-white transition-colors cursor-pointer"
+                            >
+                                <IoShareSocialOutline className="w-4 h-4" />
+                            </button>
                         </div>
                     </div>
 
-                    {/* WHITE ROUNDED CONTENT SHEET */}
-                    <div className="bg-white rounded-t-[32px] -mt-8 z-10 px-5 pt-6 pb-4 flex flex-col gap-5">
+                    {/* CONTENT */}
+                    <div className="bg-white pt-4 pb-4 flex flex-col gap-5">
                         {/* PARTNER NAME + VERIFIED BADGE */}
                         <div className="flex items-center justify-center gap-1.5">
                             <h1 className="text-2xl font-black text-[#37137F] text-center">
@@ -124,7 +150,7 @@ export default function UserId() {
                         </div>
 
                         {/* 2-TAB BAR */}
-                        <div className="w-full flex items-center justify-center gap-12 px-2 border-b border-transparent">
+                        <div className="w-full flex items-center justify-between gap-12 px-2 border-b border-transparent">
                             <button
                                 type="button"
                                 onClick={() => {

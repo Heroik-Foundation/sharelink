@@ -69,7 +69,7 @@ export default function TicketPreviewTab({
     const grandTotal =
         effectiveTicketPrice +
         donation +
-        totalProductPrices +
+        (totalProductPrices / 100) +
         displayServiceFee;
 
     const isPending =
@@ -184,7 +184,7 @@ export default function TicketPreviewTab({
                             <p className="text-sm font-bold">Product</p>
                             <p className="font-black text-right">
                                 {formatNumber(
-                                    totalProductPrices,
+                                    totalProductPrices / 100,
                                     event?.currency as any,
                                 )}
                             </p>

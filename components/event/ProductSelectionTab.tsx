@@ -105,7 +105,7 @@ export default function ProductSelectionTab({
 
                             <p className="text-sm font-extrabold text-[#37137F]">
                                 {formatNumber(
-                                    (product.price ?? 0),
+                                    (Number(product.price || 0) / 100) || 0,
                                     event?.currency as any,
                                 )}
                             </p>

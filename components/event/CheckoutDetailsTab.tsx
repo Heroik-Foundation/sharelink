@@ -68,6 +68,30 @@ export default function CheckoutDetailsTab({
             const token: string | undefined = res?.data?.token;
             if (token && typeof window !== "undefined") {
                 sessionStorage.setItem("access_token", token);
+
+                let userId: string | undefined =
+                    res?.data?.user?._id ?? res?.data?.userId;
+                if (!userId) {
+                    try {
+                        const base64Url = token.split(".")[1];
+                        if (base64Url) {
+                            const base64 = base64Url
+                                .replace(/-/g, "+")
+                                .replace(/_/g, "/");
+                            const payload = JSON.parse(atob(base64));
+                            userId =
+                                payload?.userId ??
+                                payload?.id ??
+                                payload?._id ??
+                                payload?.sub;
+                        }
+                    } catch {
+                        // Ignore JWT decode errors
+                    }
+                }
+                if (userId) {
+                    sessionStorage.setItem("userId", String(userId));
+                }
             }
             onSuccess({
                 token: token ?? "",
