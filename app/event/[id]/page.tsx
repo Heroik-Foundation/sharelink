@@ -23,14 +23,15 @@ import { textLimit } from "@/utils/textlimit";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { LabelText } from "@/components/shared";
 import { HiChatBubbleBottomCenterText } from "react-icons/hi2";
-import { IoHeart, IoHeartOutline, IoShareSocialOutline } from "react-icons/io5";
-import { useMutation } from "@tanstack/react-query";
+import { IoChevronBack, IoHeart, IoHeartOutline, IoShareSocialOutline } from "react-icons/io5";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import httpService, { unsecureHttpService } from "@/utils/httpService";
 import { getEncryptedVisitorId } from "@/utils/visitorId";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import useChat from "@/hooks/useChat";
 import useAuth from "@/hooks/useAuth";
 import { LoginTab } from "@/components/forms";
+import CheckoutDetailsTab from "@/components/event/CheckoutDetailsTab";
 import { toast } from "@heroui/react";
 import ViewMap from "@/components/shared/viewMap";
 
@@ -41,6 +42,9 @@ function SharePage() {
     const { createConversation, tab, loadingConversation } = useChat();
 
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const showBack = searchParams.get("back") === "true";
+    const queryClient = useQueryClient();
 
     const [openDonate, setOpenDonate] = useState(false);
     const [openTicket, setOpenTicket] = useState(false);
@@ -76,7 +80,14 @@ function SharePage() {
 
     useEffect(() => {
         if (event) {
-            setIsLiked(Boolean(event.isFavorite ?? event.isFavorited));
+            setIsLiked(
+                Boolean(
+                    event.isFavorite ??
+                    event.isFavorited ??
+                    (event as any).isFavourite ??
+                    (event as any).isLiked,
+                ),
+            );
         }
     }, [event]);
 
@@ -84,6 +95,7 @@ function SharePage() {
         mutationFn: (id: string) => httpService.post(`/events/favorite/${id}`),
         onSuccess: () => {
             setIsLiked(true);
+            queryClient.invalidateQueries({ queryKey: ["event"] });
             toast.success("Added to favorites");
         },
         onError: (error: any) => {
@@ -99,6 +111,7 @@ function SharePage() {
             httpService.delete(`/events/unfavorite/${id}`),
         onSuccess: () => {
             setIsLiked(false);
+            queryClient.invalidateQueries({ queryKey: ["event"] });
             toast.success("Removed from favorites");
         },
         onError: (error: any) => {
@@ -185,7 +198,7 @@ function SharePage() {
                             eventId: event._id,
                             visitorId,
                         })
-                        .catch(() => {});
+                        .catch(() => { });
                 }
             }
         } catch {
@@ -251,6 +264,19 @@ function SharePage() {
                                 />
                             )}
 
+                            {showBack && (
+                                <button
+                                    type="button"
+                                    aria-label="Go back"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        router.back();
+                                    }}
+                                    className="absolute top-3 left-3 z-10 self-start w-10 h-10 rounded-xl bg-white text-[#37137F] flex items-center justify-center shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+                                >
+                                    <IoChevronBack className="w-5 h-5" />
+                                </button>
+                            )}
                             {/* Top-Right Share & Heart Icons */}
                             <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
                                 <button
@@ -414,24 +440,24 @@ function SharePage() {
                 />
             </div>
 
-            {/* Login Modal for Favorite */}
+            {/* Checkout Details Modal for Favorite */}
             <ModalLayout
                 placement="center"
-                width="max-w-[400px] w-full"
+                width="max-w-[440px] w-full"
                 rounded="24px"
                 open={showLoginModal}
                 setOpen={setShowLoginModal}
             >
-                <div className="flex flex-col gap-2">
-                    <p className="text-center text-sm font-bold text-[#37137F]">
-                        Please log in first to like this event
-                    </p>
-                    <LoginTab
-                        formik={formik}
-                        isLoading={loading}
-                        setTab={setTab}
-                    />
-                </div>
+                <CheckoutDetailsTab
+                    eventId={event?._id ?? ""}
+                    onBack={() => setShowLoginModal(false)}
+                    onSuccess={() => {
+                        setShowLoginModal(false);
+                        if (event?._id) {
+                            favoriteMutation.mutate(event._id);
+                        }
+                    }}
+                />
             </ModalLayout>
 
             {/* Event Ended Review Popup */}
